@@ -3,58 +3,78 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { cx } from "./ui";
 
-export type NavItem = { href: string; label: string; icon: ReactNode; badge?: number };
+export type NavItem = { href: string; label: string; short?: string; icon: ReactNode; count?: number; countLabel?: string };
 
-/** Navigation links that highlight the page you are on. */
-export function NavLinks({ items, variant }: { items: NavItem[]; variant: "side" | "tabs" }) {
+/** True for the page itself and anything under it ("/manager/students/12" is under "Children"). */
+function useIsActive() {
   const pathname = usePathname();
-  const isActive = (href: string) => (href.split("/").length <= 2 ? pathname === href : pathname.startsWith(href));
+  return (href: string) => (href.split("/").length <= 2 ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+}
 
-  if (variant === "tabs") {
-    return (
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto flex max-w-lg">
-          {items.map((item) => {
-            const active = isActive(item.href);
-            return (
+function Count({ n, label }: { n: number; label?: string }) {
+  return (
+    <span className="num ml-auto rounded bg-neg-bg px-1.5 text-xs font-medium leading-5 text-neg-ink" aria-label={label ? `${n} ${label}` : String(n)}>
+      {n}
+    </span>
+  );
+}
+
+/** The sidebar list (laptop) and the list inside the phone menu. */
+export function NavList({ items, large = false, onNavigate }: { items: NavItem[]; large?: boolean; onNavigate?: () => void }) {
+  const isActive = useIsActive();
+  return (
+    <nav aria-label="Main">
+      <ul className="space-y-0.5">
+        {items.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <li key={item.href}>
               <Link
-                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cx(
+                  "flex items-center gap-2.5 rounded-md px-2.5 transition-colors",
+                  large ? "h-12 text-base" : "h-8 text-sm",
+                  active ? "bg-active font-medium text-ink" : "text-muted hover:bg-raised hover:text-ink",
+                )}
+              >
+                <span className={active ? "text-ink" : "text-faint"}>{item.icon}</span>
+                <span className="truncate">{item.label}</span>
+                {item.count ? <Count n={item.count} label={item.countLabel} /> : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** Bottom tabs on a phone: four destinations in reach of a thumb. */
+export function TabBar({ items }: { items: NavItem[] }) {
+  const isActive = useIsActive();
+  return (
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="mx-auto flex max-w-xl">
+        {items.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <li key={item.href} className="flex-1">
+              <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${active ? "text-teal-700" : "text-slate-500"}`}
+                className={cx("flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors", active ? "text-ink" : "text-muted")}
               >
-                <span className={`rounded-full px-4 py-0.5 ${active ? "bg-teal-50" : ""}`}>{item.icon}</span>
-                {item.label}
+                <span className={cx("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-active")}>{item.icon}</span>
+                {item.short ?? item.label}
               </Link>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
-
-  return (
-    <nav className="flex gap-1 overflow-x-auto md:flex-col" aria-label="Main">
-      {items.map((item) => {
-        const active = isActive(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-              active ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            }`}
-          >
-            <span className={active ? "text-teal-700" : "text-slate-400"}>{item.icon}</span>
-            <span className="flex-1">{item.label}</span>
-            {item.badge ? (
-              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-red-700">{item.badge}</span>
-            ) : null}
-          </Link>
-        );
-      })}
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

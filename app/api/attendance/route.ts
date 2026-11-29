@@ -5,6 +5,7 @@ import { isDateStr, todayStr } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { attendanceForClass, getLookups } from "@/lib/queries";
 import { runStudentRules } from "@/lib/rules/engine";
+import { SPECIAL_CARE } from "@/lib/types";
 
 // GET /api/attendance?class=Class 6&date=2026-11-15
 // Every child in the class, with what is already saved for that day.
@@ -37,8 +38,10 @@ const Body = z.object({
 // POST /api/attendance
 // Saves a whole class for one day. Saving again for the same day replaces
 // what was there (one row per child per day), then the rules are run.
+// Warden only: marking attendance is the warden's job. The manager views it
+// and can send a reminder (POST /api/reminders).
 export async function POST(request: Request) {
-  const auth = await apiUser("manager", "warden");
+  const auth = await apiUser("warden");
   if ("error" in auth) return auth.error;
   const body = await readBody(request, Body);
   if ("error" in body) return body.error;
@@ -49,9 +52,13 @@ export async function POST(request: Request) {
 
   const db = getDb();
   const { reasons, illnesses } = getLookups();
-  const inClass = new Set(
-    (db.prepare("SELECT id FROM students WHERE class_name = ?").all(body.data.class) as { id: number }[]).map((s) => s.id),
-  );
+  const students = db.prepare("SELECT id, name, care_needs FROM students WHERE class_name = ?").all(body.data.class) as {
+    id: number;
+    name: string;
+    care_needs: string;
+  }[];
+  const inClass = new Set(students.map((s) => s.id));
+  const needsCare = new Map(students.map((s) => [s.id, s.care_needs !== ""]));
 
   // Check every entry before saving anything.
   const clean: { studentId: number; status: string; reasonId: number | null; illnessId: number | null }[] = [];
@@ -67,6 +74,10 @@ export async function POST(request: Request) {
     }
     const reason = reasons.find((r) => r.id === e.reasonId);
     if (!reason) return fail("Every absence needs a reason.");
+    if (reason.name === SPECIAL_CARE && !needsCare.get(e.studentId)) {
+      const name = students.find((s) => s.id === e.studentId)?.name ?? "This child";
+      return fail(`"${SPECIAL_CARE}" is only for children with care needs, and ${name} has none recorded.`);
+    }
     let illnessId: number | null = null;
     if (reason.is_medical) {
       if (!illnesses.some((i) => i.id === e.illnessId)) return fail("A medical absence needs the illness.");

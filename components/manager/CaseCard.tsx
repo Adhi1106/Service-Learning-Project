@@ -2,80 +2,135 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Avatar } from "@/components/ui";
+import { useState, useTransition } from "react";
+import { Avatar, Badge, buttonClass, textareaClass } from "@/components/ui";
 import { daysBetween, dayOf, formatDate } from "@/lib/dates";
 import type { CaseRow } from "@/lib/queries";
 import { CASE_STATUSES, CASE_STATUS_LABEL } from "@/lib/types";
 
-/** One health case on the board, with a button to move it to the next column. */
+/** One health case on the board: its notes, a button to move it on one step,
+ *  and ways to undo: move back a step (or reopen) and delete. */
 export function CaseCard({ c, today }: { c: CaseRow; today: string }) {
   const router = useRouter();
   const [notes, setNotes] = useState(c.notes);
-  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(c.notes);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "moving">("idle");
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const next = CASE_STATUSES[CASE_STATUSES.indexOf(c.status) + 1];
+  const step = CASE_STATUSES.indexOf(c.status);
+  const next = CASE_STATUSES[step + 1];
+  const prev = step > 0 ? CASE_STATUSES[step - 1] : undefined;
   const resolved = c.status === "resolved";
   const daysOpen = daysBetween(dayOf(c.created_at), resolved ? dayOf(c.updated_at) : today);
 
-  async function update(change: { status?: string; notes?: string }) {
-    // Only a status move disables the button. Saving notes (on leaving the
-    // box) must not, or a click on "Move to..." straight after typing is lost.
-    if (change.status) setBusy(true);
+  async function send(change: { status?: string; notes?: string }) {
     setError("");
     const res = await fetch(`/api/cases/${c.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(change),
-    });
-    if (!res.ok) setError((await res.json()).error ?? "Could not update.");
-    setBusy(false);
-    router.refresh();
+    }).catch(() => null);
+    if (!res) throw new Error("Could not reach CareTrack.");
+    if (!res.ok) throw new Error((await res.json()).error ?? "Could not update.");
   }
 
+  async function saveNotes() {
+    if (notes === saved) return;
+    setState("saving");
+    try {
+      await send({ notes });
+      setSaved(notes);
+      setState("saved");
+    } catch (err) {
+      setError((err as Error).message);
+      setState("idle");
+    }
+  }
+
+  async function move(to: string) {
+    // Notes typed but not yet saved go with the move, so nothing is lost.
+    setState("moving");
+    try {
+      await send({ status: to, notes });
+      startTransition(() => router.refresh());
+    } catch (err) {
+      setError((err as Error).message);
+      setState("idle");
+    }
+  }
+
+  async function remove() {
+    if (!window.confirm(`Delete this ${c.illness.toLowerCase()} case for ${c.student_name}? This cannot be undone.`)) return;
+    setState("moving");
+    setError("");
+    const res = await fetch(`/api/cases/${c.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res || !res.ok) {
+      setError(res ? ((await res.json()).error ?? "Could not delete.") : "Could not reach CareTrack.");
+      setState("idle");
+      return;
+    }
+    startTransition(() => router.refresh());
+  }
+
+  const working = state === "moving" || pending;
+
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+    <article className="rounded-md border border-line bg-surface p-3">
       <div className="flex items-start gap-2.5">
         <Avatar name={c.student_name} size="sm" />
         <div className="min-w-0 flex-1">
-          <Link href={`/manager/students/${c.student_id}`} className="block truncate text-sm font-semibold text-slate-900 hover:underline">
+          <Link href={`/manager/students/${c.student_id}`} className="block truncate text-sm font-medium hover:underline">
             {c.student_name}
           </Link>
-          <p className="text-xs text-slate-500">{c.class_name}</p>
+          <p className="text-xs text-muted">{c.class_name}</p>
         </div>
-        <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">{c.illness}</span>
+        <Badge>{c.illness}</Badge>
       </div>
-      <p className="mt-2.5 text-xs text-slate-500">
+      <p className="num mt-2.5 text-xs text-muted">
         Opened {formatDate(dayOf(c.created_at))} · {resolved ? `closed after ${daysOpen} days` : daysOpen === 0 ? "today" : `${daysOpen} days open`}
       </p>
 
-      {resolved ? (
-        c.notes && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{c.notes}</p>
-      ) : (
-        <>
-          <label className="mt-3 block text-xs font-medium text-slate-500">
-            Notes
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              onBlur={() => notes !== c.notes && update({ notes })}
-              rows={3}
-              placeholder="Doctor's advice, next visit..."
-              className="mt-1 w-full resize-none rounded-md border border-slate-200 bg-slate-50/60 px-2 py-1.5 text-sm font-normal text-slate-800 outline-none focus:border-teal-600 focus:bg-white"
-            />
-          </label>
-          {next && (
-            <button
-              disabled={busy}
-              onClick={() => update({ status: next, notes })}
-              className="mt-2 w-full rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-teal-800 disabled:opacity-60"
-            >
-              Move to {CASE_STATUS_LABEL[next]}
-            </button>
-          )}
-        </>
+      <label className="mt-3 block">
+        <span className="mb-1 flex items-center justify-between text-xs font-medium text-muted">
+          Notes
+          <span aria-live="polite" className="font-normal">
+            {state === "saving" ? "Saving..." : state === "saved" && notes === saved ? "Saved" : notes !== saved ? "Not saved yet" : ""}
+          </span>
+        </span>
+        <textarea
+          value={notes}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            if (state === "saved") setState("idle");
+          }}
+          onBlur={saveNotes}
+          rows={resolved ? 3 : 4}
+          placeholder="Doctor's advice, next visit..."
+          className={`${textareaClass} resize-y text-[13px]!`}
+        />
+      </label>
+      {next && (
+        <button type="button" disabled={working} onClick={() => move(next)} className={buttonClass("secondary", "sm", "mt-2 w-full")}>
+          {working ? "Saving..." : `Move to ${CASE_STATUS_LABEL[next]}`}
+        </button>
       )}
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-    </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        {prev ? (
+          <button type="button" disabled={working} onClick={() => move(prev)} className={buttonClass("ghost", "sm", "-ml-2 h-9 sm:h-8")}>
+            {resolved ? "Reopen" : `Back to ${CASE_STATUS_LABEL[prev]}`}
+          </button>
+        ) : (
+          <span />
+        )}
+        <button type="button" disabled={working} onClick={remove} className={buttonClass("ghost", "sm", "-mr-2 h-9 text-neg hover:text-neg sm:h-8")}>
+          Delete
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[13px] text-neg">
+          {error}
+        </p>
+      )}
+    </article>
   );
 }

@@ -22,6 +22,8 @@ background only. Do not build anything from it that the overview has cut.
 ## Always
 
 - Team: Adhira Praveen (F1, manager screens), Neha S (F2, warden screens), Joel Thomas Mario (D, records and database), Ashika Valencia A (B1, sign-in and APIs), Joseph Mangali (B2, rules and tests). Ask who is working if they have not said. Stay inside that role's ownership; if a task needs a change in another role's area, say so instead of silently changing it.
+- **Every screen works on every device.** Every change, and everything already in the project, must be responsive from a 360px phone through tablets to a wide laptop or monitor, and use each screen's space properly: no empty half-screens on a laptop, no squeezed or sideways-scrolling pages on a phone, touch targets at least 44px tall on phones. Check new and changed screens at 390, 768 and 1440 wide, in light and dark mode, before calling them done (TEAM_RULES.md, rule 11).
+- Use the theme tokens in `app/globals.css` (`bg-surface`, `text-ink`, `text-muted`, `border-line`...) and the building blocks in `components/ui.tsx`. Never hard-code colours, so light and dark mode both stay correct. Colour means status or data, never decoration.
 - Keep changes small and simple. Do not add AI, ML, a second database or a new service. Do not break the two flows in `docs/VIVA_GUIDE.md` (Shivakumar's asthma absence; issuing rice).
 - The app's records are CSV files in `data/records/`, loaded by `db/import.ts`. Never write or request real children's data in a chat or commit it. Never commit secrets or `data/caretrack.db`.
 - Alerts describe what happened. Never label or judge a child.

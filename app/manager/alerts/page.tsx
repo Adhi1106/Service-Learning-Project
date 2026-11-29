@@ -1,83 +1,107 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { IconBox, IconCheck } from "@/components/icons";
+import { IconBox } from "@/components/icons";
 import { AlertActions } from "@/components/manager/AlertActions";
-import { AlertStatusBadge, Avatar, Card, Empty, PageTitle, SeverityBadge } from "@/components/ui";
+import { AlertStatusBadge, Avatar, Card, Empty, PageHeader, SeverityBadge, cx, segmentClass, segmentTrack } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { formatDate, todayStr, whenPhrase } from "@/lib/dates";
 import { withoutSubject } from "@/lib/format";
 import { listAlerts } from "@/lib/queries";
 import { RULE_LABEL } from "@/lib/types";
 
-export default async function AlertsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export const metadata: Metadata = { title: "Alerts" };
+
+const KINDS = { all: "All", children: "Children", stock: "Stock" } as const;
+type Kind = keyof typeof KINDS;
+
+export default async function AlertsPage({ searchParams }: { searchParams: Promise<{ show?: string; kind?: string }> }) {
   await requireRole("manager");
   const today = todayStr();
-  const showResolved = (await searchParams).show === "resolved";
-  const all = listAlerts();
+  const params = await searchParams;
+  const showResolved = params.show === "resolved";
+  const kind: Kind = params.kind === "children" || params.kind === "stock" ? params.kind : "all";
+
+  const all = listAlerts().filter((a) => (kind === "all" ? true : kind === "children" ? a.student_id !== null : a.item_id !== null));
   const active = all.filter((a) => a.status !== "resolved");
   const resolved = all.filter((a) => a.status === "resolved");
   const shown = showResolved ? resolved : active;
+  const critical = active.filter((a) => a.severity === "critical").length;
 
-  const tab = (selected: boolean) =>
-    `rounded-md px-3 py-1.5 text-sm font-medium ${selected ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
+  const href = (next: { show?: boolean; kind?: Kind }) => {
+    const q = new URLSearchParams();
+    if (next.show ?? showResolved) q.set("show", "resolved");
+    const k = next.kind ?? kind;
+    if (k !== "all") q.set("kind", k);
+    const s = q.toString();
+    return `/manager/alerts${s ? `?${s}` : ""}`;
+  };
 
   return (
     <>
-      <PageTitle title="Alerts" subtitle="Raised automatically when attendance or stock entries match one of the three rules." />
+      <PageHeader
+        title="Alerts"
+        subtitle={active.length ? `${active.length} to review${critical ? `, ${critical} critical` : ""}. Raised by the three rules after each entry.` : "Raised by the three rules after each attendance or store entry."}
+      />
 
-      <div className="mb-4 inline-flex rounded-lg bg-slate-100 p-1">
-        <Link href="/manager/alerts" className={tab(!showResolved)}>
-          To review <span className="ml-1 tabular-nums text-slate-500">{active.length}</span>
-        </Link>
-        <Link href="/manager/alerts?show=resolved" className={tab(showResolved)}>
-          Resolved <span className="ml-1 tabular-nums text-slate-500">{resolved.length}</span>
-        </Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line">
+        <div className="-mb-px flex gap-5" role="tablist" aria-label="Alert status">
+          {[
+            { label: "To review", n: active.length, selected: !showResolved, to: href({ show: false }) },
+            { label: "Resolved", n: resolved.length, selected: showResolved, to: href({ show: true }) },
+          ].map((t) => (
+            <Link
+              key={t.label}
+              href={t.to}
+              role="tab"
+              aria-selected={t.selected}
+              className={cx("border-b-2 pb-2.5 text-sm font-medium transition-colors", t.selected ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}
+            >
+              {t.label} <span className="num ml-0.5 text-muted">{t.n}</span>
+            </Link>
+          ))}
+        </div>
+        <div className={cx(segmentTrack, "mb-2")} aria-label="Show alerts about">
+          {(Object.keys(KINDS) as Kind[]).map((k) => (
+            <Link key={k} href={href({ kind: k })} className={segmentClass(k === kind)} aria-current={k === kind ? "true" : undefined}>
+              {KINDS[k]}
+            </Link>
+          ))}
+        </div>
       </div>
 
       <Card>
         {shown.length === 0 ? (
-          <div className="flex flex-col items-center py-14 text-center">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-              <IconCheck size={20} />
-            </span>
-            <Empty>{showResolved ? "No resolved alerts yet." : "You're all caught up. Nothing needs review."}</Empty>
-          </div>
+          <Empty>{showResolved ? "No resolved alerts here yet." : "You're all caught up. Nothing needs review."}</Empty>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-rule">
             {shown.map((a) => (
-              <li key={a.id} className="relative flex flex-wrap items-start gap-4 px-5 py-4">
-                {a.severity === "critical" && a.status !== "resolved" && <span className="absolute inset-y-0 left-0 w-1 bg-red-500" aria-hidden />}
-                {a.student_name ? (
-                  <Avatar name={a.student_name} size="lg" />
-                ) : (
-                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                    <IconBox size={20} />
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {a.student_id ? (
-                      <Link href={`/manager/students/${a.student_id}`} className="font-semibold text-slate-900 hover:underline">
-                        {a.student_name}
+              <li key={a.id} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:px-5">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {a.student_name ? <Avatar name={a.student_name} /> : <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised text-muted" aria-hidden="true"><IconBox size={16} /></span>}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Link
+                        href={a.student_id ? `/manager/students/${a.student_id}` : `/manager/stock/${a.item_id}`}
+                        className="font-medium text-ink hover:underline"
+                      >
+                        {a.student_name ?? a.item_name}
                       </Link>
-                    ) : (
-                      <Link href="/manager/stock" className="font-semibold text-slate-900 hover:underline">
-                        {a.item_name}
-                      </Link>
-                    )}
-                    <SeverityBadge severity={a.severity} />
-                    <span className="text-sm text-slate-500">{RULE_LABEL[a.rule]}</span>
+                      <SeverityBadge severity={a.severity} />
+                      {a.status !== "open" && <AlertStatusBadge status={a.status} />}
+                    </p>
+                    <p className="mt-1 text-sm leading-5">{withoutSubject(a.message, a.item_name ?? a.student_name)}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-2 text-[13px] text-muted">
+                      <span>{RULE_LABEL[a.rule]}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>raised {whenPhrase(a.created_at, today)}</span>
+                      {a.resolved_at && <span>· resolved {formatDate(a.resolved_at)}</span>}
+                      {a.rule === "repeated_illness" && a.status !== "resolved" && (
+                        <Link href="/manager/cases" className="font-medium text-accent-ink hover:underline">
+                          · View health case
+                        </Link>
+                      )}
+                    </p>
                   </div>
-                  <p className="mt-1 text-[15px] text-slate-700">{withoutSubject(a.message, a.item_name)}</p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span>Raised {whenPhrase(a.created_at, today)}</span>
-                    {a.status !== "open" && <AlertStatusBadge status={a.status} />}
-                    {a.resolved_at && <span>on {formatDate(a.resolved_at)}</span>}
-                    {a.rule === "repeated_illness" && a.status !== "resolved" && (
-                      <Link href="/manager/cases" className="font-medium text-teal-700 hover:underline">
-                        View health case
-                      </Link>
-                    )}
-                  </p>
                 </div>
                 <AlertActions id={a.id} status={a.status} />
               </li>

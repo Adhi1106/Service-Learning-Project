@@ -43,8 +43,8 @@ expect are in [VIVA_GUIDE.md](VIVA_GUIDE.md).
 | `app/manager/cases/page.tsx` | Health cases board with four columns |
 | `app/manager/stock/page.tsx` | Stock table and latest entries |
 | `app/manager/students/` | Student list and profile |
-| `components/manager/` | `AbsenceChart`, `AlertActions`, `CaseCard`, `ResetButton`, `StudentsTable` |
-| `components/ui.tsx`, `components/NavLinks.tsx`, `components/icons.tsx`, `components/Brand.tsx` | Shared components, icons and the logo, used by both sets of screens |
+| `components/manager/` | `AbsenceChart`, `AlertActions`, `CaseCard`, `StudentsTable`, and the forms: `StudentForm`, `HealthRecordForm`, `OpenCaseForm`, `ItemForm` |
+| `components/ui.tsx`, `components/AppShell.tsx`, `components/NavLinks.tsx`, `components/MobileMenu.tsx`, `components/ThemeSwitch.tsx`, `components/icons.tsx`, `app/globals.css` | Shared components, the frame, light and dark theme, icons, used by both sets of screens |
 
 ### Understand before you present
 

@@ -1,18 +1,214 @@
 @import "tailwindcss";
 
+/*
+ * CareTrack theme. Owner: F1.
+ *
+ * Every colour is a token, defined twice: light and dark. Components use the
+ * Tailwind names mapped below (bg-surface, text-ink, border-line...), never raw
+ * colours, so both themes stay correct without `dark:` classes.
+ *
+ * Theme choice: the <html> element carries data-theme="light" | "dark" when
+ * the user picked one (saved in the `theme` cookie). With no attribute the
+ * device's own setting decides, through the media query.
+ *
+ * Look: the chrome is neutral ink on a warm paper ground (the home's
+ * attendance register). The one hue, register-ink blue, goes on data: the
+ * main chart, attendance bars. Red, amber and green mean status only.
+ */
+
 :root {
   color-scheme: light;
+  --ground: #f5f4f0;
+  --surface: #ffffff;
+  --raised: #efeee9;
+  --active: #e7e5df;
+  --border: #e3e1da;
+  --rule: #eeece6;
+  --control: #cfccc4;
+  --text: #141413;
+  --muted: #5d5c57;
+  --faint: #6b6a65;
+  --primary: #1a1a19;
+  --on-primary: #ffffff;
+  --accent: #2553b8;
+  --accent-soft: #e6ecf8;
+  --accent-ink: #1d3f8c;
+  --positive: #247b50;
+  --pos-bg: #dcf5e4;
+  --pos-ink: #0d3b20;
+  --negative: #c4242a;
+  --neg-bg: #fdeceb;
+  --neg-ink: #831c1e;
+  --warning: #b45309;
+  --warn-bg: #fdf3dc;
+  --warn-ink: #7c3a0a;
+  --scrim: rgb(20 20 19 / 0.4);
+  --shadow-float: 0 12px 32px rgb(20 20 19 / 0.12), 0 2px 6px rgb(20 20 19 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #0d0d0c;
+    --surface: #161615;
+    --raised: #1f1f1d;
+    --active: #262624;
+    --border: #2a2a27;
+    --rule: #20201e;
+    --control: #3f3f3b;
+    --text: #f1f0ec;
+    --muted: #b3b1ab;
+    --faint: #96948e;
+    --primary: #f1f0ec;
+    --on-primary: #141413;
+    --accent: #7ea2f5;
+    --accent-soft: #1b2440;
+    --accent-ink: #a9c1fb;
+    --positive: #46c283;
+    --pos-bg: #15291d;
+    --pos-ink: #7fdcaa;
+    --negative: #f06d78;
+    --neg-bg: #2e1719;
+    --neg-ink: #f6a3aa;
+    --warning: #eba64a;
+    --warn-bg: #2b2111;
+    --warn-ink: #f2c27f;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0d0d0c;
+  --surface: #161615;
+  --raised: #1f1f1d;
+  --active: #262624;
+  --border: #2a2a27;
+  --rule: #20201e;
+  --control: #3f3f3b;
+  --text: #f1f0ec;
+  --muted: #b3b1ab;
+  --faint: #96948e;
+  --primary: #f1f0ec;
+  --on-primary: #141413;
+  --accent: #7ea2f5;
+  --accent-soft: #1b2440;
+  --accent-ink: #a9c1fb;
+  --positive: #46c283;
+  --pos-bg: #15291d;
+  --pos-ink: #7fdcaa;
+  --negative: #f06d78;
+  --neg-bg: #2e1719;
+  --neg-ink: #f6a3aa;
+  --warning: #eba64a;
+  --warn-bg: #2b2111;
+  --warn-ink: #f2c27f;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-active: var(--active);
+  --color-line: var(--border);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-pos: var(--positive);
+  --color-pos-bg: var(--pos-bg);
+  --color-pos-ink: var(--pos-ink);
+  --color-neg: var(--negative);
+  --color-neg-bg: var(--neg-bg);
+  --color-neg-ink: var(--neg-ink);
+  --color-warn: var(--warning);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-scrim: var(--scrim);
+  --shadow-float: var(--shadow-float);
+}
+
+html {
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Every number that is compared or updates keeps its digits in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 button,
 a,
 select,
-input {
+input,
+textarea,
+summary {
   -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Native date pickers follow the theme. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+/* People keep one pale tint each, stable by name: identity, not data. */
+.av-0 { background: #e3ecf9; color: #1e3f7a; }
+.av-1 { background: #e2f2ea; color: #1d5a3c; }
+.av-2 { background: #f7ead9; color: #7a4512; }
+.av-3 { background: #f6e3e6; color: #7f2733; }
+.av-4 { background: #e4eef0; color: #1f5560; }
+.av-5 { background: #efe8da; color: #5d4a1d; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .av-0 { background: #1c2740; color: #a9c1fb; }
+  :root:not([data-theme="light"]) .av-1 { background: #16291f; color: #8fd9b0; }
+  :root:not([data-theme="light"]) .av-2 { background: #2d2112; color: #f0c48a; }
+  :root:not([data-theme="light"]) .av-3 { background: #2f1a1e; color: #f2a9b3; }
+  :root:not([data-theme="light"]) .av-4 { background: #142a2e; color: #8fd0db; }
+  :root:not([data-theme="light"]) .av-5 { background: #29241a; color: #ddc78f; }
+}
+:root[data-theme="dark"] .av-0 { background: #1c2740; color: #a9c1fb; }
+:root[data-theme="dark"] .av-1 { background: #16291f; color: #8fd9b0; }
+:root[data-theme="dark"] .av-2 { background: #2d2112; color: #f0c48a; }
+:root[data-theme="dark"] .av-3 { background: #2f1a1e; color: #f2a9b3; }
+:root[data-theme="dark"] .av-4 { background: #142a2e; color: #8fd0db; }
+:root[data-theme="dark"] .av-5 { background: #29241a; color: #ddc78f; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

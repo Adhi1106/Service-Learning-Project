@@ -2,21 +2,52 @@ item,category,unit,minimum_level
 Rice (Sona Masoori),Food,kg,55
 Ragi flour,Food,kg,15
 Toor dal,Food,kg,12
+Bombay rava,Food,kg,8
+Avalakki (poha),Food,kg,6
 Wheat atta,Food,kg,10
-Sunflower oil,Food,L,8
 Sugar,Food,kg,6
+Jaggery,Food,kg,3
+Sunflower oil,Food,L,8
+Salt,Food,kg,4
+Tamarind,Food,kg,2
+Sambar powder,Food,kg,2
+Chilli powder,Food,kg,1
+Mustard seeds,Food,kg,1
+Tea powder,Food,kg,1
+Groundnuts,Food,kg,3
 Paracetamol syrup (250 mg/5 ml),Medicine,bottle,4
+Paracetamol tablets (strip of 10),Medicine,strip,5
 ORS sachets,Medicine,sachet,20
-Salbutamol inhaler,Medicine,pcs,2
-Iron and folic acid tablets (strip of 10),Medicine,strip,3
+Cetirizine tablets (strip of 10),Medicine,strip,3
+Cough syrup,Medicine,bottle,3
+Iron and folic acid tablets (strip of 10),Medicine,strip,4
 Thyroxine 25 mcg (strip of 10),Medicine,strip,3
 Povidone-iodine solution,Medicine,bottle,2
-Cetirizine tablets (strip of 10),Medicine,strip,3
-Bath soap,Hygiene,pcs,30
-Toothpaste (150 g),Hygiene,tube,12
+Calamine lotion,Medicine,bottle,2
+Bandage rolls,Medicine,roll,5
+Bath soap,Hygiene,pcs,40
+Washing soap bars,Hygiene,pcs,20
 Detergent powder,Hygiene,kg,5
+Toothpaste (150 g),Hygiene,tube,12
+Toothbrushes,Hygiene,pcs,15
 Coconut oil,Hygiene,L,2
-Sanitary pads (pack of 8),Hygiene,pack,8
-Notebooks (172 pages),Stationery,pcs,35
-Pencils (box of 10),Stationery,box,5
+Sanitary pads (pack of 8),Hygiene,pack,10
+Phenyl,Hygiene,L,3
+Toilet cleaner,Hygiene,bottle,3
+Mosquito coils,Hygiene,box,3
+Plastic buckets,Household,pcs,5
+Plastic mugs,Household,pcs,5
+Steel plates,Household,pcs,10
+Steel tumblers,Household,pcs,10
+Brooms,Household,pcs,3
+Coconut-stick brooms,Household,pcs,3
+Bedsheets,Household,pcs,10
+Blankets,Household,pcs,10
+Floor mats,Household,pcs,5
+Slippers (pairs),Household,pair,10
+Notebooks (long size),Stationery,pcs,40
 Ball pens,Stationery,pcs,20
+Pencils (box of 10),Stationery,box,5
+Erasers,Stationery,pcs,20
+Chart paper,Stationery,pcs,10
+Notebook binding thread,Stationery,roll,2

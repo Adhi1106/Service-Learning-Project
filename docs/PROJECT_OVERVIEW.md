@@ -44,6 +44,19 @@ scholarships. Those are out of scope for the one-day build.
 Also built: the absence-reason breakdown on the dashboard, a health record for
 every child, and a searchable children list.
 
+Added on 21 November 2026, so the manager never has to edit the CSV files for
+everyday changes:
+
+- **Children:** add a new admission, with the admission number assigned automatically, and edit a child's details.
+- **Health records:** update a child's record after a check-up.
+- **Health cases:** open one by hand, for an injury or a referral that the rule would not catch.
+- **Store items:** add a new item, change its name, unit or minimum level, and see each item's full history of entries.
+- **Stock entries by the manager:** record stock in and out.
+- **Attendance overview for the manager:** which classes are marked on any day and who is absent, with a reminder to the warden for classes not yet marked. Only the warden marks attendance.
+- **Activities:** kabaddi, throwball, Carnatic music, rangoli, tailoring and notebook stitching, with the children in each.
+- **Consultations:** the next specialist visit for children with a disability, shown on the dashboard.
+- **The look:** a redesigned interface with light and dark mode that works on phones, tablets and laptops.
+
 ### Not built (possible next steps)
 
 1. Marks entry and a "falling marks" rule

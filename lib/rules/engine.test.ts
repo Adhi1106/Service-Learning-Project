@@ -1,26 +1,30 @@
-// Tests the rules against a real (in-memory) database, including the seed
+// Tests the rules against a real (in-memory) database, including the home's
 // records loaded from data/records, and the two flows shown in the presentation.
+// Owner: B2.
+//
+// The records are made by scripts/generate-records.ts up to an end date, and
+// "today" in these tests is the day after it, read from the records themselves,
+// so the tests still hold after the records are generated again on another day.
 
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { RECORDS_DIR, SCHOOL, importRecords } from "../../db/import";
+import { RECORDS_DIR, SCHOOLS, importRecords } from "../../db/import";
+import { readCsv } from "../csv";
 import { addDays } from "../dates";
 import { createEmptyDb, type DB } from "../db";
 import type { Alert } from "../types";
 import { runItemRules, runStudentRules } from "./engine";
 
-// The records in data/records run up to 14 November 2026.
-const TODAY = "2026-11-15";
+const LAST_DAY = readCsv(path.join(RECORDS_DIR, "attendance.csv")).reduce((max, r) => (r.date > max ? r.date : max), "");
+const TODAY = addDays(LAST_DAY, 1);
 const NAMES = {
-  asthmaChild: "Shivakumar N",
-  feverChild: "Imran Pasha",
-  lowAttendanceChild: "Lakshmi K",
-  skinChild: "Bhagya S",
-  throatChild: "Keerthana R",
+  demoChild: "Darshan", // fever twice in the last 30 days; the demo marks the third
+  feverCaseChild: "Bhavana", // fever 3 times already; case scheduled
+  lowAttendanceChild: "Boomika Dayanandh",
   rice: "Rice (Sona Masoori)",
   riceStart: 58,
   riceMinimum: 55,
 };
-
 
 let db: DB;
 
@@ -38,8 +42,9 @@ const activeAlerts = () =>
 const activeAlertsFor = (key: string) =>
   db.prepare("SELECT * FROM alerts WHERE dedupe_key = ? AND status <> 'resolved'").all(key) as Alert[];
 
-function markAbsent(studentId: number, date: string, illness: string | null = "Asthma") {
-  const reason = idOf("absence_reasons", illness ? "Medical" : "Other");
+/** Marks a child absent: unwell with an illness, or at a doctor's appointment when illness is null. */
+function markAbsent(studentId: number, date: string, illness: string | null = "Fever") {
+  const reason = idOf("absence_reasons", illness ? "Unwell" : "Doctor's appointment");
   db.prepare(
     `INSERT INTO attendance (student_id, date, status, reason_id, illness_id) VALUES (?, ?, 'absent', ?, ?)
      ON CONFLICT (student_id, date) DO UPDATE SET status = 'absent', reason_id = excluded.reason_id, illness_id = excluded.illness_id`,
@@ -56,26 +61,56 @@ beforeEach(() => {
 });
 
 describe("the home's records", () => {
-  it("loads 47 children in Classes 1 to 7, 21 store items and 2 staff logins", () => {
-    expect(count("SELECT COUNT(*) AS n FROM students")).toBe(47);
-    expect(count("SELECT COUNT(DISTINCT class_name) AS n FROM students")).toBe(7);
-    expect(count("SELECT COUNT(*) AS n FROM inventory_items")).toBe(21);
+  it("loads 52 children in Classes 1 to 10, 52 store items and 2 staff logins", () => {
+    expect(count("SELECT COUNT(*) AS n FROM students")).toBe(52);
+    expect(count("SELECT COUNT(DISTINCT class_name) AS n FROM students")).toBe(10);
+    expect(count("SELECT COUNT(*) AS n FROM inventory_items")).toBe(52);
     expect(count("SELECT COUNT(*) AS n FROM users")).toBe(2);
   });
 
+  it("has uneven classes, like a real home", () => {
+    const sizes = (db.prepare("SELECT COUNT(*) AS n FROM students GROUP BY class_name").all() as { n: number }[]).map((r) => r.n);
+    expect(Math.min(...sizes)).toBeLessThanOrEqual(2);
+    expect(Math.max(...sizes)).toBeGreaterThanOrEqual(9);
+  });
+
   it("has one health record for every child, across all four health groups", () => {
-    expect(count("SELECT COUNT(*) AS n FROM health_records")).toBe(47);
+    expect(count("SELECT COUNT(*) AS n FROM health_records")).toBe(52);
     const groups = db.prepare("SELECT status, COUNT(*) AS n FROM health_records GROUP BY status ORDER BY status").all();
     expect(groups).toEqual([
-      { status: "frequent", n: 7 },
-      { status: "healthy", n: 22 },
-      { status: "minor", n: 12 },
-      { status: "ongoing", n: 6 },
+      { status: "frequent", n: 4 },
+      { status: "healthy", n: 32 },
+      { status: "minor", n: 13 },
+      { status: "ongoing", n: 3 },
     ]);
   });
 
+  it("has exactly three children with a specialist consultation planned", () => {
+    expect(count("SELECT COUNT(*) AS n FROM health_records WHERE next_consultation IS NOT NULL")).toBe(3);
+    expect(count("SELECT COUNT(*) AS n FROM health_records WHERE next_consultation IS NOT NULL AND consultation_note = ''")).toBe(0);
+  });
+
+  it("marks the three children with a disability for special care, and only they are absent for it", () => {
+    expect(count("SELECT COUNT(*) AS n FROM students WHERE care_needs <> ''")).toBe(3);
+    expect(
+      count(
+        `SELECT COUNT(*) AS n FROM attendance a JOIN absence_reasons r ON r.id = a.reason_id JOIN students s ON s.id = a.student_id
+          WHERE r.name = 'Special care' AND s.care_needs = ''`,
+      ),
+    ).toBe(0);
+  });
+
   it("gives every child a unique admission number", () => {
-    expect(count("SELECT COUNT(DISTINCT admission_no) AS n FROM students")).toBe(47);
+    expect(count("SELECT COUNT(DISTINCT admission_no) AS n FROM students")).toBe(52);
+  });
+
+  it("has three absence reasons and two illnesses", () => {
+    expect((db.prepare("SELECT name FROM absence_reasons ORDER BY name").all() as { name: string }[]).map((r) => r.name)).toEqual([
+      "Doctor's appointment",
+      "Special care",
+      "Unwell",
+    ]);
+    expect((db.prepare("SELECT name FROM illnesses ORDER BY name").all() as { name: string }[]).map((r) => r.name)).toEqual(["Cold and cough", "Fever"]);
   });
 
   it("starts with exactly four alerts to review", () => {
@@ -83,7 +118,7 @@ describe("the home's records", () => {
       { rule: "expiring_stock", status: "open", subject: "Paracetamol syrup (250 mg/5 ml)" },
       { rule: "low_attendance", status: "open", subject: NAMES.lowAttendanceChild },
       { rule: "low_stock", status: "open", subject: "Bath soap" },
-      { rule: "repeated_illness", status: "open", subject: NAMES.feverChild },
+      { rule: "repeated_illness", status: "open", subject: NAMES.feverCaseChild },
     ]);
   });
 
@@ -93,13 +128,9 @@ describe("the home's records", () => {
         `SELECT s.name, i.name AS illness, c.status FROM health_cases c
            JOIN students s ON s.id = c.student_id JOIN illnesses i ON i.id = c.illness_id ORDER BY c.id`,
       )
-      .all();
-    expect(cases).toEqual([
-      { name: NAMES.asthmaChild, illness: "Asthma", status: "resolved" },
-      { name: NAMES.throatChild, illness: "Throat infection", status: "resolved" },
-      { name: NAMES.skinChild, illness: "Skin infection", status: "resolved" },
-      { name: NAMES.feverChild, illness: "Fever", status: "scheduled" },
-    ]);
+      .all() as { name: string; illness: string; status: string }[];
+    expect(cases.filter((c) => c.status === "resolved").length).toBeGreaterThanOrEqual(2);
+    expect(cases.filter((c) => c.status !== "resolved")).toEqual([{ name: NAMES.feverCaseChild, illness: "Fever", status: "scheduled" }]);
     expect(count("SELECT COUNT(*) AS n FROM health_cases WHERE status = 'scheduled' AND alert_id IS NOT NULL")).toBe(1);
   });
 
@@ -110,81 +141,90 @@ describe("the home's records", () => {
     });
   });
 
+  it("loads seven activities, each with a few children, one of them mandatory", () => {
+    const rows = db
+      .prepare("SELECT a.name, COUNT(m.student_id) AS n FROM activities a LEFT JOIN activity_members m ON m.activity_id = a.id GROUP BY a.id")
+      .all() as { name: string; n: number }[];
+    expect(rows).toHaveLength(7);
+    for (const r of rows) expect(r.n).toBeGreaterThanOrEqual(3);
+    expect(db.prepare("SELECT name, led_by FROM activities WHERE mandatory = 1").all()).toEqual([
+      { name: "Sign language (Kannada and English)", led_by: "Mr. Jagadish Devamanya" },
+    ]);
+  });
+
   it("stops the import on a bad record", () => {
     const other = createEmptyDb();
     expect(() => importRecords(other, "/nonexistent-folder", TODAY)).toThrow();
   });
 
-  it("sends every child to the same government school", () => {
-    expect(db.prepare("SELECT DISTINCT school FROM students").all()).toEqual([{ school: SCHOOL }]);
+  it("sends Classes 1 to 7 to the primary school and 8 to 10 to the high school", () => {
+    const rows = db.prepare("SELECT DISTINCT class_name, school FROM students").all() as { class_name: string; school: string }[];
+    for (const r of rows) expect(r.school).toBe(Number(r.class_name.replace("Class ", "")) <= 7 ? SCHOOLS[0] : SCHOOLS[1]);
   });
 
-  it("only records attendance on school days (no Sundays or second Saturdays)", () => {
+  it("only records attendance on school days: no Sundays, second Saturdays, holidays or vacations", () => {
     const dates = (db.prepare("SELECT DISTINCT date FROM attendance").all() as { date: string }[]).map((r) => r.date);
+    expect(dates[0] < "2026-01-10").toBe(true); // the whole year, from January
     for (const d of dates) {
       const day = new Date(`${d}T12:00:00`);
       expect(day.getDay()).not.toBe(0);
       if (day.getDay() === 6) expect(day.getDate() < 8 || day.getDate() > 14).toBe(true);
     }
+    for (const holiday of ["2026-01-26", "2026-05-01", "2026-08-15", "2026-10-02"]) expect(dates).not.toContain(holiday);
   });
 });
 
-describe("flow 1: third asthma absence", () => {
+describe("flow 1: the third fever absence", () => {
   it("raises a critical alert and opens a new health case", () => {
-    const arjun = idOf("students", NAMES.asthmaChild);
-    markAbsent(arjun, TODAY);
-    const created = runStudentRules(db, arjun, TODAY);
+    const child = idOf("students", NAMES.demoChild);
+    markAbsent(child, TODAY);
+    const created = runStudentRules(db, child, TODAY);
 
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ rule: "repeated_illness", severity: "critical" });
-    expect(created[0].message).toBe(
-      "Shivakumar N was absent for asthma 3 times in the last 30 days (limit: 3). A doctor's visit is recommended.",
-    );
-    const cases = db.prepare("SELECT status, alert_id FROM health_cases WHERE student_id = ? ORDER BY id").all(arjun);
-    expect(cases).toEqual([
-      { status: "resolved", alert_id: null },
-      { status: "open", alert_id: created[0].id },
-    ]);
+    expect(created[0].message).toBe("Darshan was absent for fever 3 times in the last 30 days (limit: 3). A doctor's visit is recommended.");
+    const cases = db.prepare("SELECT status, alert_id FROM health_cases WHERE student_id = ? ORDER BY id").all(child);
+    expect(cases).toEqual([{ status: "open", alert_id: created[0].id }]);
   });
 
   it("does not raise the alert twice when attendance is saved again", () => {
-    const arjun = idOf("students", NAMES.asthmaChild);
-    markAbsent(arjun, TODAY);
-    runStudentRules(db, arjun, TODAY);
-    expect(runStudentRules(db, arjun, TODAY)).toEqual([]);
-    expect(activeAlertsFor(`illness:${arjun}:${idOf("illnesses", "Asthma")}`)).toHaveLength(1);
+    const child = idOf("students", NAMES.demoChild);
+    markAbsent(child, TODAY);
+    runStudentRules(db, child, TODAY);
+    expect(runStudentRules(db, child, TODAY)).toEqual([]);
+    expect(activeAlertsFor(`illness:${child}:${idOf("illnesses", "Fever")}`)).toHaveLength(1);
   });
 
   it("does not raise it again for the same absences after the manager resolves it", () => {
-    const arjun = idOf("students", NAMES.asthmaChild);
-    markAbsent(arjun, TODAY);
-    const [alert] = runStudentRules(db, arjun, TODAY);
+    const child = idOf("students", NAMES.demoChild);
+    markAbsent(child, TODAY);
+    const [alert] = runStudentRules(db, child, TODAY);
     resolve(alert.id, TODAY);
-    expect(runStudentRules(db, arjun, TODAY)).toEqual([]);
+    expect(runStudentRules(db, child, TODAY)).toEqual([]);
   });
 
   it("raises it again when there is a new absence after it was resolved", () => {
-    const arjun = idOf("students", NAMES.asthmaChild);
-    markAbsent(arjun, TODAY);
-    const [alert] = runStudentRules(db, arjun, TODAY);
+    const child = idOf("students", NAMES.demoChild);
+    markAbsent(child, TODAY);
+    const [alert] = runStudentRules(db, child, TODAY);
     resolve(alert.id, TODAY);
 
     const tomorrow = addDays(TODAY, 1);
-    markAbsent(arjun, tomorrow);
-    expect(runStudentRules(db, arjun, tomorrow).map((a) => a.rule)).toContain("repeated_illness");
-    // The case opened today is still open, so a third one is not created.
-    expect(count("SELECT COUNT(*) AS n FROM health_cases WHERE student_id = ?", arjun)).toBe(2);
+    markAbsent(child, tomorrow);
+    expect(runStudentRules(db, child, tomorrow).map((a) => a.rule)).toContain("repeated_illness");
+    // The case opened today is still open, so a second one is not created.
+    expect(count("SELECT COUNT(*) AS n FROM health_cases WHERE student_id = ?", child)).toBe(1);
   });
 
   it("does nothing for a different illness", () => {
-    const arjun = idOf("students", NAMES.asthmaChild);
-    markAbsent(arjun, TODAY, "Fever");
-    expect(runStudentRules(db, arjun, TODAY)).toEqual([]);
+    const child = idOf("students", NAMES.demoChild);
+    markAbsent(child, TODAY, "Cold and cough");
+    expect(runStudentRules(db, child, TODAY)).toEqual([]);
   });
 });
 
 describe("low attendance", () => {
-  /** A child with no absences in the last 30 days. */
+  /** A child with no absences in the last 40 days. */
   const fullAttendanceChild = () =>
     (
       db
@@ -208,12 +248,12 @@ describe("low attendance", () => {
   });
 
   it("stays quiet for 7 days after the manager resolves it, then fires again", () => {
-    const keerthana = idOf("students", NAMES.lowAttendanceChild);
-    const [seeded] = activeAlertsFor(`attendance:${keerthana}`);
+    const child = idOf("students", NAMES.lowAttendanceChild);
+    const [seeded] = activeAlertsFor(`attendance:${child}`);
     resolve(seeded.id, TODAY);
 
-    expect(runStudentRules(db, keerthana, addDays(TODAY, 3))).toEqual([]);
-    expect(runStudentRules(db, keerthana, addDays(TODAY, 7)).map((a) => a.rule)).toEqual(["low_attendance"]);
+    expect(runStudentRules(db, child, addDays(TODAY, 3))).toEqual([]);
+    expect(runStudentRules(db, child, addDays(TODAY, 7)).map((a) => a.rule)).toEqual(["low_attendance"]);
   });
 });
 
@@ -256,16 +296,15 @@ describe("flow 2: stock", () => {
     const messages = (db.prepare("SELECT message FROM alerts WHERE item_id IN (?, ?) ORDER BY id").all(soap, paracetamol) as {
       message: string;
     }[]).map((r) => r.message);
-    expect(messages).toContain("Bath soap: 21 pcs left, below the minimum of 30 pcs.");
-    expect(messages).toContain("Paracetamol syrup (250 mg/5 ml): the current stock expires in 20 days (5 Dec 2026).");
+    expect(messages.some((m) => /^Bath soap: \d+ pcs left, below the minimum of \d+ pcs\.$/.test(m))).toBe(true);
+    expect(messages.some((m) => /^Paracetamol syrup \(250 mg\/5 ml\): the current stock expires in \d+ days \(.+\)\.$/.test(m))).toBe(true);
   });
 });
 
 describe("database constraints", () => {
   it("refuses a second attendance row for the same child and day", () => {
-    const insert = () =>
-      // 13 November was a Friday (14th was a second Saturday, a holiday).
-      db.prepare("INSERT INTO attendance (student_id, date, status) VALUES (3, ?, 'present')").run(addDays(TODAY, -2));
+    const child = (db.prepare("SELECT student_id AS id FROM attendance WHERE date = ? LIMIT 1").get(LAST_DAY) as { id: number }).id;
+    const insert = () => db.prepare("INSERT INTO attendance (student_id, date, status) VALUES (?, ?, 'present')").run(child, LAST_DAY);
     expect(insert).toThrow(/UNIQUE constraint failed/);
   });
 
@@ -275,18 +314,18 @@ describe("database constraints", () => {
   });
 
   it("refuses a second active alert with the same key", () => {
-    const keerthana = idOf("students", NAMES.lowAttendanceChild);
+    const child = idOf("students", NAMES.lowAttendanceChild);
     const insert = () =>
       db
         .prepare(
           `INSERT INTO alerts (rule, severity, student_id, message, dedupe_key, trigger_date, created_at)
            VALUES ('low_attendance', 'warning', ?, 'x', ?, ?, ?)`,
         )
-        .run(keerthana, `attendance:${keerthana}`, TODAY, TODAY);
+        .run(child, `attendance:${child}`, TODAY, TODAY);
     expect(insert).toThrow(/UNIQUE constraint failed/);
   });
 
-  it("gives Lakshmi K an attendance below 85% in the 30-day window", () => {
+  it("gives Boomika Dayanandh an attendance below 85% in the 30-day window", () => {
     const rows = db
       .prepare("SELECT status FROM attendance WHERE student_id = ? AND date >= ? AND date <= ?")
       .all(idOf("students", NAMES.lowAttendanceChild), addDays(TODAY, -29), TODAY) as { status: string }[];

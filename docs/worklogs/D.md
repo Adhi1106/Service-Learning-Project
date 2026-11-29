@@ -28,6 +28,28 @@ To be ticked by the member who owns this area.
 
 <!-- Your entries go here, newest first. Copy docs/templates/worklog-entry.md. -->
 
+### 2026-11-29: Realistic records for the whole of 2026 (done by Claude at Adhira's request)
+
+**Branch / PR:** `f1/ui-redesign` (not merged yet)
+
+**What was done**
+- Claude (AI assistant) wrote `scripts/generate-records.ts` (`npm run records:generate`). It writes every CSV in `data/records/` for 1 January up to yesterday, and the same end date always gives the same records.
+- **Children:** 52, with everyday Kannada names and only a few initials. Classes 1 to 10 are uneven (2 to 10 children) and ages are mixed. Classes 8 to 10 go to the government high school.
+- **Attendance:** every school day of 2026 on an approximate Karnataka calendar. The only absence reasons are Unwell (fever, cold and cough) and Doctor's appointment.
+- **Health:** 3 children with a disability (Down syndrome ×2, hearing impairment), each with a next consultation date.
+- **Store:** 52 items, including a new Household category.
+- **Activities:** 6, with their members.
+- **Schema:** new columns `health_records.next_consultation` and `consultation_note`, the Household category, and new tables `activities`, `activity_members` and `reminders`. `db/import.ts` loads the new files.
+- Joel has not reviewed this yet.
+
+**How it was checked**
+- The generator checks itself: it stops if any child other than the planted ones would trigger a rule.
+- `npm run db:reset` gives exactly 4 alerts. `npm test`: 70 passing.
+
+**Next**
+- Joel: read the generator's planted section and the holiday list, and check the holidays against the real school calendar.
+
+
 ### 2026-11-15: Records, health data and team assignment
 
 **Who did this:** Claude (the AI coding assistant), asked by Adhira Praveen. Joel Thomas Mario should read the change and add their own entry when they have.

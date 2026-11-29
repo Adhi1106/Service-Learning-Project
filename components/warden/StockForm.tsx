@@ -1,41 +1,58 @@
 "use client";
 
-// The warden's stock screen. Owner: F2 (Warden phone screens).
+// Record stock coming in or going out. Owner: F2 (warden screens); the manager
+// uses the same form from the stock pages.
+//
+// Built for one thumb on a cheap phone: large controls, the item's balance shown
+// as soon as it is chosen, common notes one tap away. On a laptop the form and
+// the latest entries sit side by side.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { amount } from "@/lib/format";
+import { useState, useTransition } from "react";
+import { Card, CardHeader, Empty, Field, Notice, buttonClass, cx, inputClass } from "@/components/ui";
 import { relativeDay } from "@/lib/dates";
+import { amount } from "@/lib/format";
 
 type ItemOption = { id: number; name: string; category: string; unit: string; balance: number };
-type Entry = { id: number; item: string; unit: string; type: "in" | "out"; quantity: number; date: string; note: string | null };
+type Entry = { id: number; item: string; unit: string; type: "in" | "out"; quantity: number; date: string; note: string | null; by?: string | null };
 
 const NOTES = {
   out: ["Issued to kitchen", "Issued to dorms", "Issued from sick room", "Issued for school"],
   in: ["Monthly purchase", "Donation in kind", "Purchase, medical store"],
 };
 
-type Props = { items: ItemOption[]; today: string; recent: Entry[]; initialType: "in" | "out" };
+type Props = {
+  items: ItemOption[];
+  today: string;
+  recent: Entry[];
+  recentTitle?: string;
+  initialType: "in" | "out";
+  initialItemId?: number;
+};
 
-export function StockForm({ items: initialItems, today, recent, initialType }: Props) {
+export function StockForm({ items: initialItems, today, recent, recentTitle = "Your recent entries", initialType, initialItemId }: Props) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
-  const [itemId, setItemId] = useState<number | "">("");
+  const [itemId, setItemId] = useState<number | "">(initialItemId ?? "");
   const [type, setType] = useState<"out" | "in">(initialType);
   const [quantity, setQuantity] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [, startTransition] = useTransition();
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const item = items.find((i) => i.id === itemId);
   const categories = [...new Set(items.map((i) => i.category))];
-  const amountEntered = Number(quantity);
+  const entered = Number(quantity);
+  const after = item && quantity && entered > 0 ? item.balance + (type === "in" ? entered : -entered) : null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!item) return setMessage({ kind: "error", text: "Choose an item." });
-    if (!quantity || !(amountEntered > 0)) return setMessage({ kind: "error", text: "Enter a quantity above zero." });
+    if (!quantity || !(entered > 0)) return setMessage({ kind: "error", text: "Enter a quantity above zero." });
+    if (type === "out" && entered > item.balance)
+      return setMessage({ kind: "error", text: `Only ${amount(item.balance, item.unit)} of ${item.name} in the store.` });
 
     setSaving(true);
     setMessage(null);
@@ -46,7 +63,7 @@ export function StockForm({ items: initialItems, today, recent, initialType }: P
         body: JSON.stringify({
           itemId: item.id,
           type,
-          quantity: amountEntered,
+          quantity: entered,
           expiryDate: type === "in" && expiryDate ? expiryDate : null,
           note: note.trim() || null,
         }),
@@ -54,42 +71,46 @@ export function StockForm({ items: initialItems, today, recent, initialType }: P
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setItems((all) => all.map((i) => (i.id === item.id ? { ...i, balance: data.balance } : i)));
-      setMessage({ kind: "ok", text: `Saved. ${item.name}: ${amount(data.balance, item.unit)} now in stock.` });
+      setMessage({ kind: "ok", text: `Saved. ${item.name}: ${amount(data.balance, item.unit)} now in the store.` });
       setQuantity("");
       setExpiryDate("");
       setNote("");
-      router.refresh();
+      startTransition(() => router.refresh());
     } catch (err) {
       setMessage({ kind: "error", text: err instanceof Error && err.message ? err.message : "Could not save. Check the connection and try again." });
     }
     setSaving(false);
   }
 
-  const field =
-    "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-600/10";
   const toggle = (selected: boolean) =>
-    `rounded-lg px-3 py-2.5 text-sm font-semibold transition ${selected ? "bg-white text-teal-800 shadow-sm" : "text-slate-600"}`;
+    cx("h-11 rounded-[5px] text-[15px] font-medium transition-colors sm:text-sm", selected ? "bg-surface text-ink shadow-[0_0_0_1px_var(--border)]" : "text-muted");
 
   return (
-    <>
-      <form onSubmit={save}>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Stock</h1>
-        <p className="mt-1 text-sm text-slate-500">Record what was issued from the store, or what arrived.</p>
-
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-200/60 p-1">
-          <button type="button" aria-pressed={type === "out"} onClick={() => setType("out")} className={toggle(type === "out")}>
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+      <form onSubmit={save} className="space-y-4">
+        <div className="grid grid-cols-2 gap-0.5 rounded-md bg-raised p-0.5" role="radiogroup" aria-label="Kind of entry">
+          <button type="button" role="radio" aria-checked={type === "out"} onClick={() => (setType("out"), setMessage(null))} className={toggle(type === "out")}>
             Used (stock out)
           </button>
-          <button type="button" aria-pressed={type === "in"} onClick={() => setType("in")} className={toggle(type === "in")}>
+          <button type="button" role="radio" aria-checked={type === "in"} onClick={() => (setType("in"), setMessage(null))} className={toggle(type === "in")}>
             Arrived (stock in)
           </button>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Item
+        <Card className="space-y-4 px-4 py-5 sm:px-5">
+          <Field
+            label="Item"
+            hint={
+              item ? (
+                <span className="num">
+                  In the store now: <span className="font-medium text-ink">{amount(item.balance, item.unit)}</span>
+                  {after !== null && after >= 0 && <> · after this: {amount(after, item.unit)}</>}
+                </span>
+              ) : undefined
+            }
+          >
             <select
-              className={field}
+              className={cx(inputClass, "h-12 sm:h-10")}
               value={itemId}
               onChange={(e) => {
                 setItemId(e.target.value ? Number(e.target.value) : "");
@@ -109,75 +130,89 @@ export function StockForm({ items: initialItems, today, recent, initialType }: P
                 </optgroup>
               ))}
             </select>
-          </label>
-          {item && (
-            <p className="mt-2 text-sm text-slate-500">
-              In stock now: <span className="font-semibold text-slate-900">{amount(item.balance, item.unit)}</span>
-            </p>
-          )}
+          </Field>
 
-          <label className="mt-4 block text-sm font-medium text-slate-700">
-            Quantity{item ? ` (${item.unit})` : ""}
-            <input className={field} type="number" inputMode="decimal" min="0" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="0" />
-          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label={`Quantity${item ? ` (${item.unit})` : ""}`}>
+              <input
+                className={cx(inputClass, "num h-12 sm:h-10")}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                value={quantity}
+                onChange={(e) => (setQuantity(e.target.value), setMessage(null))}
+                placeholder="0"
+              />
+            </Field>
+            {type === "in" && (
+              <Field label="Expiry date" optional>
+                <input className={cx(inputClass, "h-12 sm:h-10")} type="date" min={today} value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
+              </Field>
+            )}
+          </div>
 
-          {type === "in" && (
-            <label className="mt-4 block text-sm font-medium text-slate-700">
-              Expiry date <span className="font-normal text-slate-400">(if it has one)</span>
-              <input className={field} type="date" min={today} value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
-            </label>
-          )}
-
-          <label className="mt-4 block text-sm font-medium text-slate-700">
-            Note <span className="font-normal text-slate-400">(optional)</span>
-            <input className={field} value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder={type === "out" ? "Issued to kitchen" : "Supplier or donor"} />
-          </label>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <Field label="Note" optional>
+            <input
+              className={cx(inputClass, "h-12 sm:h-10")}
+              value={note}
+              maxLength={120}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={type === "out" ? "Where it went" : "Supplier or donor"}
+            />
+          </Field>
+          <div className="-mt-2 flex flex-wrap gap-1.5">
             {NOTES[type].map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setNote(n)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium ${note === n ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600"}`}
+                aria-pressed={note === n}
+                className={cx(
+                  "h-9 rounded-full border px-3 text-[13px] font-medium transition-colors",
+                  note === n ? "border-ink bg-primary text-on-primary" : "border-control text-muted hover:text-ink",
+                )}
               >
                 {n}
               </button>
             ))}
           </div>
-        </div>
+        </Card>
 
-        {message && (
-          <p
-            role={message.kind === "error" ? "alert" : "status"}
-            className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm ${message.kind === "ok" ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-800"}`}
-          >
-            {message.text}
-          </p>
-        )}
+        {message && <Notice kind={message.kind}>{message.text}</Notice>}
 
-        <button disabled={saving} className="mt-4 w-full rounded-xl bg-teal-700 px-4 py-3.5 text-base font-semibold text-white shadow-sm active:bg-teal-800 disabled:opacity-60">
-          {saving ? "Saving..." : "Save"}
+        <button disabled={saving} className={buttonClass("primary", "lg", "w-full sm:w-auto sm:min-w-40")}>
+          {saving ? "Saving..." : type === "out" ? "Save stock out" : "Save stock in"}
         </button>
       </form>
 
-      {recent.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold text-slate-900">Your recent entries</h2>
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+      <Card>
+        <CardHeader title={recentTitle} />
+        {recent.length === 0 ? (
+          <Empty>No entries yet.</Empty>
+        ) : (
+          <ul className="divide-y divide-rule pb-1">
             {recent.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <li key={t.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm sm:px-5">
                 <span className="min-w-0">
-                  <span className="block truncate text-slate-800">
-                    {t.type === "in" ? "Received" : "Issued"} {amount(t.quantity, t.unit)} {t.item}
+                  <span className="block truncate">
+                    <span className={cx("num font-medium", t.type === "in" && "text-pos")}>
+                      {t.type === "in" ? "+" : "−"}
+                      {amount(t.quantity, t.unit)}
+                    </span>{" "}
+                    {t.item}
                   </span>
-                  {t.note && <span className="block truncate text-xs text-slate-500">{t.note}</span>}
+                  <span className="block truncate text-[13px] text-muted">
+                    {t.note ?? (t.type === "in" ? "Stock in" : "Stock out")}
+                    {t.by ? ` · ${t.by}` : ""}
+                  </span>
                 </span>
-                <span className="shrink-0 text-xs text-slate-400">{relativeDay(t.date, today)}</span>
+                <span className="shrink-0 text-xs leading-5 text-muted">{relativeDay(t.date, today)}</span>
               </li>
             ))}
           </ul>
-        </section>
-      )}
-    </>
+        )}
+      </Card>
+    </div>
   );
 }

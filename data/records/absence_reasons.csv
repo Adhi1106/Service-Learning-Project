@@ -1,5 +1,4 @@
 reason,is_medical
-Medical,yes
-Family visit,no
-Festival or function,no
-Other,no
+Unwell,yes
+Doctor's appointment,no
+Special care,no

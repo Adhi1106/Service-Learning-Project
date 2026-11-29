@@ -1,6 +1,6 @@
 -- CareTrack database schema (SQLite).
 -- Owner: D (Database: Schema, Security & Seed Data).
--- Eleven tables, one view, one trigger. The database itself refuses bad data:
+-- Thirteen tables, one view, one trigger. The database itself refuses bad data:
 --   * one attendance row per child per day
 --   * an absence must have a reason; a present row must not
 --   * stock balance can never go below zero
@@ -29,7 +29,11 @@ CREATE TABLE students (
   class_name  TEXT NOT NULL,
   room        TEXT NOT NULL,
   school      TEXT NOT NULL,
-  admitted_on TEXT NOT NULL
+  admitted_on TEXT NOT NULL,
+  -- Day-to-day care a child needs (Down syndrome, a hearing aid...). Empty for
+  -- most children. The warden sees it, and only these children can be marked
+  -- absent for "Special care".
+  care_needs  TEXT NOT NULL DEFAULT ''
 );
 
 -- One health record per child, from the yearly check-up.
@@ -43,7 +47,9 @@ CREATE TABLE health_records (
   conditions   TEXT NOT NULL DEFAULT '',
   allergies    TEXT NOT NULL DEFAULT '',
   medication   TEXT NOT NULL DEFAULT '',
-  remarks      TEXT NOT NULL DEFAULT ''
+  remarks      TEXT NOT NULL DEFAULT '',
+  next_consultation TEXT,                       -- YYYY-MM-DD, or NULL
+  consultation_note TEXT NOT NULL DEFAULT ''    -- what the consultation is and where
 );
 
 CREATE TABLE absence_reasons (
@@ -74,7 +80,7 @@ CREATE INDEX attendance_by_date ON attendance(date);
 CREATE TABLE inventory_items (
   id        INTEGER PRIMARY KEY,
   name      TEXT NOT NULL UNIQUE,
-  category  TEXT NOT NULL CHECK (category IN ('Food', 'Medicine', 'Hygiene', 'Stationery')),
+  category  TEXT NOT NULL CHECK (category IN ('Food', 'Medicine', 'Hygiene', 'Stationery', 'Household')),
   unit      TEXT NOT NULL,
   min_level REAL NOT NULL CHECK (min_level >= 0),
   balance   REAL NOT NULL DEFAULT 0 CHECK (balance >= 0)
@@ -122,12 +128,48 @@ CREATE UNIQUE INDEX alerts_one_active ON alerts(dedupe_key) WHERE status <> 'res
 CREATE TABLE health_cases (
   id         INTEGER PRIMARY KEY,
   student_id INTEGER NOT NULL REFERENCES students(id),
-  illness_id INTEGER NOT NULL REFERENCES illnesses(id),
+  -- Fever or cold (from the illness list), or a reason typed by the manager
+  -- for anything else: an injury, an allergic reaction. Exactly one is set.
+  illness_id INTEGER REFERENCES illnesses(id),
+  reason     TEXT NOT NULL DEFAULT '',
   status     TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'scheduled', 'under_treatment', 'resolved')),
   notes      TEXT NOT NULL DEFAULT '',
   alert_id   INTEGER REFERENCES alerts(id),
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  CHECK ((illness_id IS NOT NULL) <> (reason <> ''))
+);
+
+CREATE TABLE activities (
+  id       INTEGER PRIMARY KEY,
+  name     TEXT NOT NULL UNIQUE,
+  kind     TEXT NOT NULL CHECK (kind IN ('Sport', 'Music', 'Art', 'Skill')),
+  schedule TEXT NOT NULL,            -- "Tue and Thu, 5 to 6 pm"
+  place    TEXT NOT NULL DEFAULT '', -- "School ground"
+  led_by   TEXT NOT NULL DEFAULT '', -- "PE teacher, GHPS"
+  -- 1 when the children in it must attend, e.g. sign language so everyone
+  -- can talk with a child who cannot hear. `purpose` says why.
+  mandatory INTEGER NOT NULL DEFAULT 0 CHECK (mandatory IN (0, 1)),
+  purpose  TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE activity_members (
+  activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  student_id  INTEGER NOT NULL REFERENCES students(id),
+  joined_on   TEXT NOT NULL,
+  PRIMARY KEY (activity_id, student_id)
+);
+
+-- A note from the manager to the warden, e.g. "attendance not marked yet for
+-- Class 4". The warden ticks it off when done. Marking attendance stays the
+-- warden's job; the manager only views it and reminds.
+CREATE TABLE reminders (
+  id         INTEGER PRIMARY KEY,
+  for_date   TEXT NOT NULL,
+  message    TEXT NOT NULL,
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  done_at    TEXT
 );
 
 -- Attendance percentage per child over the last 30 days (today included).

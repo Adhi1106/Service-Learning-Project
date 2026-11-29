@@ -14,9 +14,14 @@ export function amount(n: number, unit: string): string {
   return `${qty(n)} ${unit.endsWith("x") ? `${unit}es` : `${unit}s`}`;
 }
 
-/** Drops a leading "Subject: " from a message that is shown under the subject. */
+/** Drops a leading "Subject: " or "Subject " from a message that is shown under
+ *  the subject: "Imran Pasha was absent..." under "Imran Pasha" reads "Was absent...". */
 export function withoutSubject(message: string, subject: string | null): string {
-  return subject && message.startsWith(`${subject}: `) ? message.slice(subject.length + 2).replace(/^./, (c) => c.toUpperCase()) : message;
+  if (!subject) return message;
+  for (const prefix of [`${subject}: `, `${subject} `]) {
+    if (message.startsWith(prefix)) return message.slice(prefix.length).replace(/^./, (c) => c.toUpperCase());
+  }
+  return message;
 }
 
 /** "Shivakumar N" -> "SN" */

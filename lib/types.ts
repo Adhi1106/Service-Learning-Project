@@ -12,6 +12,8 @@ export type Student = {
   room: string;
   school: string;
   admitted_on: string;
+  /** Day-to-day care needs; empty for most children. */
+  care_needs: string;
 };
 
 export type HealthStatus = "healthy" | "minor" | "frequent" | "ongoing";
@@ -34,7 +36,30 @@ export type HealthRecord = {
   allergies: string;
   medication: string;
   remarks: string;
+  /** Next specialist consultation, for children with an ongoing condition. */
+  next_consultation: string | null;
+  consultation_note: string;
 };
+
+export type Activity = {
+  id: number;
+  name: string;
+  kind: "Sport" | "Music" | "Art" | "Skill";
+  schedule: string;
+  place: string;
+  led_by: string;
+  /** 1 when the children in it must attend. */
+  mandatory: number;
+  purpose: string;
+};
+
+/** The absence reason only children with care needs can be given. */
+export const SPECIAL_CARE = "Special care";
+
+export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Not known"] as const;
+export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export const ITEM_CATEGORIES = ["Food", "Medicine", "Hygiene", "Household", "Stationery"] as const;
 
 export type AbsenceReason = { id: number; name: string; is_medical: number };
 export type Illness = { id: number; name: string };
@@ -44,7 +69,7 @@ export type AttendanceStatus = "present" | "absent";
 export type Item = {
   id: number;
   name: string;
-  category: "Food" | "Medicine" | "Hygiene" | "Stationery";
+  category: (typeof ITEM_CATEGORIES)[number];
   unit: string;
   min_level: number;
   balance: number;

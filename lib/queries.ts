@@ -3,8 +3,9 @@
 
 import { addDays } from "./dates";
 import { getDb } from "./db";
+import { nextAdmissionNo } from "./mutations";
 import { EXPIRY_WARNING_DAYS } from "./rules/rules";
-import type { AbsenceReason, Alert, AlertStatus, CaseStatus, HealthRecord, HealthStatus, Illness, Item, Student } from "./types";
+import type { AbsenceReason, Activity, Alert, AlertStatus, CaseStatus, HealthRecord, HealthStatus, Illness, Item, Student } from "./types";
 
 export function listClasses(): string[] {
   return (getDb().prepare("SELECT DISTINCT class_name FROM students ORDER BY class_name").all() as { class_name: string }[]).map(
@@ -32,6 +33,7 @@ export type AttendanceRow = {
   student_id: number;
   name: string;
   room: string;
+  care_needs: string;
   status: "present" | "absent" | null; // null = nothing saved for this day yet
   reason_id: number | null;
   illness_id: number | null;
@@ -41,7 +43,7 @@ export type AttendanceRow = {
 export function attendanceForClass(className: string, date: string): AttendanceRow[] {
   return getDb()
     .prepare(
-      `SELECT s.id AS student_id, s.name, s.room, a.status, a.reason_id, a.illness_id
+      `SELECT s.id AS student_id, s.name, s.room, s.care_needs, a.status, a.reason_id, a.illness_id
          FROM students s LEFT JOIN attendance a ON a.student_id = s.id AND a.date = ?
         WHERE s.class_name = ? ORDER BY s.name`,
     )
@@ -158,7 +160,7 @@ export function listCases(): CaseRow[] {
     .prepare(
       `SELECT c.id, c.student_id, s.name AS student_name, s.class_name, i.name AS illness,
               c.status, c.notes, c.created_at, c.updated_at
-         FROM health_cases c JOIN students s ON s.id = c.student_id JOIN illnesses i ON i.id = c.illness_id
+         FROM health_cases c JOIN students s ON s.id = c.student_id LEFT JOIN illnesses i ON i.id = c.illness_id
         ORDER BY c.updated_at DESC, c.id DESC`,
     )
     .all() as CaseRow[];
@@ -250,6 +252,9 @@ export type StudentProfile = {
   health: HealthRecord | null;
   calendar: CalendarDay[];
   attendance: { days_recorded: number; days_present: number; pct: number | null };
+  /** The whole calendar year so far, from 1 January (or the day the child came). */
+  year: { days_recorded: number; days_present: number; pct: number | null };
+  activities: (Activity & { joined_on: string })[];
   absences: { date: string; reason: string; illness: string | null }[];
   cases: CaseRow[];
 };
@@ -258,6 +263,7 @@ export function getStudentProfile(id: number, today: string): StudentProfile | n
   const db = getDb();
   const student = db.prepare("SELECT * FROM students WHERE id = ?").get(id) as Student | undefined;
   if (!student) return null;
+  const yearStart = `${today.slice(0, 4)}-01-01`;
   const attendance = db
     .prepare("SELECT days_recorded, days_present, pct FROM attendance_30d WHERE student_id = ?")
     .get(id) as StudentProfile["attendance"];
@@ -269,23 +275,24 @@ export function getStudentProfile(id: number, today: string): StudentProfile | n
         WHERE a.student_id = ? AND a.status = 'absent' AND a.date >= ?
         ORDER BY a.date DESC`,
     )
-    .all(id, addDays(today, -59)) as StudentProfile["absences"];
+    .all(id, yearStart) as StudentProfile["absences"];
   const days = db
     .prepare(
       `SELECT a.date, a.status, COALESCE(i.name, r.name) AS label
          FROM attendance a LEFT JOIN absence_reasons r ON r.id = a.reason_id LEFT JOIN illnesses i ON i.id = a.illness_id
         WHERE a.student_id = ? AND a.date >= ?`,
     )
-    .all(id, addDays(today, -83)) as { date: string; status: "present" | "absent"; label: string | null }[];
+    .all(id, yearStart) as { date: string; status: "present" | "absent"; label: string | null }[];
   const byDate = new Map(days.map((d) => [d.date, d]));
   const calendar: CalendarDay[] = [];
-  for (let back = 83; back >= 0; back--) {
-    const date = addDays(today, -back);
+  for (let date = yearStart; date <= today; date = addDays(date, 1)) {
     const d = byDate.get(date);
     calendar.push({ date, status: d?.status ?? null, label: d?.label ?? null });
   }
   const health = (db.prepare("SELECT * FROM health_records WHERE student_id = ?").get(id) as HealthRecord | undefined) ?? null;
-  return { student, health, calendar, attendance, absences, cases: listCases().filter((c) => c.student_id === id) };
+  const present = days.filter((d) => d.status === "present").length;
+  const year = { days_recorded: days.length, days_present: present, pct: days.length ? Math.round((1000 * present) / days.length) / 10 : null };
+  return { student, health, calendar, attendance, year, activities: activitiesForStudent(id), absences, cases: listCases().filter((c) => c.student_id === id) };
 }
 
 /** Health group of every child, for the manager's list. */
@@ -303,4 +310,121 @@ export function healthSummary(): Record<HealthStatus, number> {
 export function attendancePercentages(): Map<number, number | null> {
   const rows = getDb().prepare("SELECT student_id, pct FROM attendance_30d").all() as { student_id: number; pct: number | null }[];
   return new Map(rows.map((r) => [r.student_id, r.pct]));
+}
+
+// --- Forms and details (manager) ---------------------------------------------
+
+/** Suggestions for the add-child and edit-child forms, and the next free admission number. */
+export function studentFormOptions(year: number): { classes: string[]; dorms: string[]; schools: string[]; nextAdmissionNo: string } {
+  const db = getDb();
+  const distinct = (column: "class_name" | "room" | "school") =>
+    (db.prepare(`SELECT DISTINCT ${column} AS v FROM students ORDER BY ${column}`).all() as { v: string }[]).map((r) => r.v);
+  return {
+    classes: distinct("class_name").sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
+    dorms: distinct("room"),
+    schools: distinct("school"),
+    nextAdmissionNo: nextAdmissionNo(db, year),
+  };
+}
+
+export function getStudent(id: number): Student | null {
+  return (getDb().prepare("SELECT * FROM students WHERE id = ?").get(id) as Student | undefined) ?? null;
+}
+
+export function getHealthRecord(studentId: number): HealthRecord | null {
+  return (getDb().prepare("SELECT * FROM health_records WHERE student_id = ?").get(studentId) as HealthRecord | undefined) ?? null;
+}
+
+export type ItemDetail = ItemRow & { transactions: StockTxRow[] };
+
+/** One store item as the stock table shows it, with its entries, newest first. */
+export function getItemDetail(id: number, today: string): ItemDetail | null {
+  const item = listItems(today).find((i) => i.id === id);
+  if (!item) return null;
+  const transactions = getDb()
+    .prepare(
+      `SELECT t.id, i.name AS item, i.category, i.unit, t.type, t.quantity, t.date, t.note, u.name AS by
+         FROM stock_transactions t JOIN inventory_items i ON i.id = t.item_id
+         LEFT JOIN users u ON u.id = t.entered_by
+        WHERE t.item_id = ?
+        ORDER BY t.date DESC, t.id DESC LIMIT 60`,
+    )
+    .all(id) as StockTxRow[];
+  return { ...item, transactions };
+}
+
+// --- Attendance by class (warden home, attendance screens) --------------------
+
+export type ClassStatus = { total: number; marked: number; absent: number };
+
+/** For each class: children, how many are marked for the date, and how many absent. */
+export function classAttendanceStatus(date: string): Record<string, ClassStatus> {
+  const rows = getDb()
+    .prepare(
+      `SELECT s.class_name, COUNT(s.id) AS total, COUNT(a.id) AS marked, COALESCE(SUM(a.status = 'absent'), 0) AS absent
+         FROM students s LEFT JOIN attendance a ON a.student_id = s.id AND a.date = ?
+        GROUP BY s.class_name`,
+    )
+    .all(date) as ({ class_name: string } & ClassStatus)[];
+  return Object.fromEntries(rows.map(({ class_name, ...s }) => [class_name, s]));
+}
+
+/** Classes in school order: Class 2 before Class 10. */
+export function sortedClasses(): string[] {
+  return listClasses().sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+}
+
+// --- Activities and consultations ---------------------------------------------
+
+export type ActivityMember = { student_id: number; name: string; class_name: string; joined_on: string };
+export type ActivityWithMembers = Activity & { members: ActivityMember[] };
+
+/** Every activity with the children who take part, youngest class first. */
+export function listActivities(): ActivityWithMembers[] {
+  const db = getDb();
+  const activities = db.prepare("SELECT * FROM activities ORDER BY mandatory DESC, CASE kind WHEN 'Sport' THEN 0 WHEN 'Music' THEN 1 WHEN 'Art' THEN 2 ELSE 3 END, name").all() as Activity[];
+  const members = db
+    .prepare(
+      `SELECT m.activity_id, s.id AS student_id, s.name, s.class_name, m.joined_on
+         FROM activity_members m JOIN students s ON s.id = m.student_id`,
+    )
+    .all() as (ActivityMember & { activity_id: number })[];
+  const byClass = (a: ActivityMember, b: ActivityMember) => a.class_name.localeCompare(b.class_name, "en", { numeric: true }) || a.name.localeCompare(b.name);
+  return activities.map((a) => ({ ...a, members: members.filter((m) => m.activity_id === a.id).sort(byClass) }));
+}
+
+export function activitiesForStudent(studentId: number): (Activity & { joined_on: string })[] {
+  return getDb()
+    .prepare("SELECT a.*, m.joined_on FROM activity_members m JOIN activities a ON a.id = m.activity_id WHERE m.student_id = ? ORDER BY a.mandatory DESC, a.name")
+    .all(studentId) as (Activity & { joined_on: string })[];
+}
+
+export type ConsultationDue = { student_id: number; name: string; class_name: string; next_consultation: string; consultation_note: string };
+
+/** Specialist consultations that are overdue or due within the next `days` days, soonest first. */
+export function consultationsDue(today: string, days = 60): ConsultationDue[] {
+  return getDb()
+    .prepare(
+      `SELECT s.id AS student_id, s.name, s.class_name, h.next_consultation, h.consultation_note
+         FROM health_records h JOIN students s ON s.id = h.student_id
+        WHERE h.next_consultation IS NOT NULL AND h.next_consultation <= ?
+        ORDER BY h.next_consultation`,
+    )
+    .all(addDays(today, days)) as ConsultationDue[];
+}
+
+// --- Reminders -----------------------------------------------------------------
+
+export type ReminderRow = { id: number; for_date: string; message: string; by: string; created_at: string; done_at: string | null };
+
+/** Reminders for a day, newest first. `open` limits them to the ones not yet done. */
+export function remindersFor(date: string, open = false): ReminderRow[] {
+  return getDb()
+    .prepare(
+      `SELECT r.id, r.for_date, r.message, u.name AS by, r.created_at, r.done_at
+         FROM reminders r JOIN users u ON u.id = r.created_by
+        WHERE r.for_date = ? ${open ? "AND r.done_at IS NULL" : ""}
+        ORDER BY r.created_at DESC, r.id DESC`,
+    )
+    .all(date) as ReminderRow[];
 }

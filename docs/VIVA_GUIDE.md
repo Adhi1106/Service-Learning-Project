@@ -80,7 +80,7 @@ icons, colours and the shared building blocks the warden screens reuse.
 | `app/manager/students/[id]/page.tsx` | Child profile: details, health record, 12-week attendance calendar, absences, health history |
 | `app/manager/stock/page.tsx` | Stock levels and latest entries |
 | `components/manager/` | Chart, alert buttons, case card |
-| `components/ui.tsx`, `components/icons.tsx`, `components/Brand.tsx`, `components/NavLinks.tsx` | Shared cards, badges, avatars, icons, logo, navigation |
+| `components/ui.tsx`, `components/AppShell.tsx`, `components/icons.tsx`, `components/NavLinks.tsx`, `app/globals.css` | Shared cards, badges, avatars, icons, the frame and navigation, light and dark theme |
 
 ### How it works
 

@@ -13,6 +13,11 @@
 //   stock_items.csv      items kept in the store, with minimum levels
 //   stock_entries.csv    every delivery, donation and issue
 //   health_cases.csv     health follow-ups and their notes
+//   activities.csv       sports, music, art and skill classes
+//   activity_members.csv which child is in which activity, and since when
+//
+// The files are produced by scripts/generate-records.ts (npm run
+// records:generate). Every child and every record in them is invented.
 //
 // Every row is checked by the database constraints as it goes in, so a bad
 // record (two attendance rows for one day, a stock issue larger than the
@@ -26,8 +31,17 @@ import { runAllRules } from "../lib/rules/engine";
 
 export const RECORDS_DIR = path.join(process.cwd(), "data", "records");
 
-/** The school all the children attend. */
-export const SCHOOL = "Government Higher Primary School (Main), Hosakote";
+/** The two government schools the children attend: Classes 1 to 7 go to the
+ *  higher primary school, Classes 8 to 10 to the high school. */
+export const SCHOOLS = [
+  "Government Higher Primary School (Main), Hosakote",
+  "Government High School, Hosakote",
+] as const;
+
+/** The school for a class name such as "Class 8". */
+export function schoolFor(className: string): string {
+  return Number(className.replace(/\D/g, "")) >= 8 ? SCHOOLS[1] : SCHOOLS[0];
+}
 
 const stamp = (date: string, time: string) => {
   // Local India time (UTC+5:30) stored as UTC, like the app's own timestamps.
@@ -63,15 +77,16 @@ export function importRecords(db: DB, dir: string, today: string): void {
     for (const r of read("illnesses.csv")) insIllness.run(r.illness);
 
     const insStudent = db.prepare(
-      "INSERT INTO students (admission_no, name, gender, dob, class_name, room, school, admitted_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO students (admission_no, name, gender, dob, class_name, room, school, admitted_on, care_needs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
     for (const r of read("children.csv")) {
-      insStudent.run(r.admission_no, r.name, r.gender, r.date_of_birth, r.class, r.dorm, r.school, r.admitted_on);
+      insStudent.run(r.admission_no, r.name, r.gender, r.date_of_birth, r.class, r.dorm, r.school, r.admitted_on, r.care_needs ?? "");
     }
 
     const insHealth = db.prepare(
-      `INSERT INTO health_records (student_id, blood_group, height_cm, weight_kg, last_checkup, status, conditions, allergies, medication, remarks)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO health_records (student_id, blood_group, height_cm, weight_kg, last_checkup, status, conditions, allergies, medication, remarks,
+                                   next_consultation, consultation_note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const r of read("health_records.csv")) {
       insHealth.run(
@@ -85,8 +100,18 @@ export function importRecords(db: DB, dir: string, today: string): void {
         r.allergies,
         r.medication,
         r.remarks,
+        opt(r.next_consultation ?? ""),
+        r.consultation_note ?? "",
       );
     }
+
+    const insActivity = db.prepare("INSERT INTO activities (name, kind, schedule, place, led_by, mandatory, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    for (const r of read("activities.csv")) {
+      insActivity.run(r.activity, r.kind, r.schedule, r.place, r.led_by, r.mandatory === "yes" ? 1 : 0, r.purpose ?? "");
+    }
+    const activityId = (a: string) => lookup("SELECT id FROM activities WHERE name = ?", a, "activity");
+    const insMember = db.prepare("INSERT INTO activity_members (activity_id, student_id, joined_on) VALUES (?, ?, ?)");
+    for (const r of read("activity_members.csv")) insMember.run(activityId(r.activity), studentId(r.admission_no), r.joined_on);
 
     const insAtt = db.prepare(
       "INSERT INTO attendance (student_id, date, status, reason_id, illness_id, entered_by) VALUES (?, ?, ?, ?, ?, ?)",

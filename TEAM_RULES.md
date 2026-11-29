@@ -1,6 +1,6 @@
 # Team rules
 
-Ten rules for five people. They exist so that nobody is blocked,
+Eleven rules for five people. They exist so that nobody is blocked,
 nobody's work is lost, and no child's data is ever exposed. If a rule is
 getting in the way, change it by agreement and record it in
 [docs/DECISIONS.md](docs/DECISIONS.md). Do not quietly ignore it.
@@ -57,6 +57,7 @@ A piece of work is **done** only when:
 - [ ] It is merged to `main`
 - [ ] The warden still cannot reach manager-only data
 - [ ] For warden screens: it works on a real phone
+- [ ] Every screen it touches works at phone, tablet and laptop width, in light and dark mode (rule 11)
 - [ ] Your worklog says so
 
 "Almost finished" means **not done**.
@@ -81,6 +82,17 @@ A piece of work is **done** only when:
 - **Each other.** Criticise code, not people. Say thank you. Credit help in your worklog.
 - **Fair share.** Everyone presents their own part. If someone is overloaded, say so at a check so the team can rebalance.
 - **AI coding tools** (Claude and others) are allowed and were used to build this. The product itself contains no AI. You are responsible for your area: read it, run it, and be able to explain it. If asked how it was built, say so plainly. Rule 1 applies to prompts.
+
+## 11. Every screen works on every device
+
+The warden uses a cheap phone, the manager a laptop, and either may pick up a
+tablet. Every change, and everything already in the project, must work on all of them.
+
+- **Responsive from 360px to a wide monitor.** Check every new or changed screen at 390, 768 and 1440 pixels wide before calling it done (the browser's device toolbar is enough).
+- **Use the space each screen has.** On a laptop, put related blocks side by side instead of leaving half the screen empty. On a phone, stack them, turn tables into two-line rows, and never make the page scroll sideways.
+- **Thumb-sized on phones.** Buttons and tappable rows at least 44px tall; the main action within reach (bottom tabs, a Save bar that stays on screen).
+- **Light and dark.** Use the colour tokens from `app/globals.css` and the pieces in `components/ui.tsx`, never raw colours, so both themes stay readable.
+- **No decoration for its own sake.** No gradients, glows, logos or icons in coloured boxes. Colour means data (blue) or status (red, amber, green), and the words always say it too.
 
 ---
 
