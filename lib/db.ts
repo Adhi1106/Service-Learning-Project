@@ -16,8 +16,18 @@ export function openDb(file: string): DB {
   return db;
 }
 
+/** A number that changes whenever db/schema.sql changes. It is stored in the
+ *  database (SQLite's user_version), so an older database can be recognised. */
+export function schemaFingerprint(): number {
+  const text = fs.readFileSync(SCHEMA_FILE, "utf8").replace(/\r\n/g, "\n");
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+  return Math.abs(hash) % 2_000_000_000 || 1;
+}
+
 export function applySchema(db: DB): void {
   db.exec(fs.readFileSync(SCHEMA_FILE, "utf8"));
+  db.pragma(`user_version = ${schemaFingerprint()}`);
 }
 
 /** Wipes everything and reloads the home's records from data/records.
@@ -71,6 +81,11 @@ export function getDb(): DB {
     if (!hasTables) {
       applySchema(db);
       importRecords(db, RECORDS_DIR, todayStr());
+    } else if (db.pragma("user_version", { simple: true }) !== schemaFingerprint()) {
+      // The database was built from an older db/schema.sql (for example before
+      // a git pull). Rebuild it from data/records; signed-in users stay signed in.
+      console.log("CareTrack: the database design has changed, reloading the records from data/records.");
+      resetDb(db);
     }
     g.__caretrackDb = db;
   }

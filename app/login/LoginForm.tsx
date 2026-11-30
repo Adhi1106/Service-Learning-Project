@@ -15,12 +15,25 @@ export function LoginForm() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json();
+      let res: Response;
+      try {
+        res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+      } catch {
+        setError("Could not reach CareTrack. Check that CareTrack is still running on the laptop and that this device is on the same Wi-Fi.");
+        setBusy(false);
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        // The server answered with an error page instead of a message.
+        setError(`CareTrack ran into a problem on the laptop (error ${res.status}). Look at the window where CareTrack is running for the red error message.`);
+        setBusy(false);
+        return;
+      }
       if (!res.ok) {
         setError(data.error ?? "Could not sign in.");
         setBusy(false);
@@ -28,7 +41,7 @@ export function LoginForm() {
       }
       window.location.href = data.home;
     } catch {
-      setError("Could not reach CareTrack. Check that the phone is on the home's Wi-Fi and try again.");
+      setError("Something went wrong while signing in. Try again.");
       setBusy(false);
     }
   }

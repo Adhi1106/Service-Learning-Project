@@ -28,6 +28,21 @@ To be ticked by the member who owns this area.
 
 <!-- Your entries go here, newest first. Copy docs/templates/worklog-entry.md. -->
 
+### 2026-11-30: Old databases rebuild themselves
+
+**Who did this:** Claude (the AI coding assistant), asked by Adhira Praveen after Joel could not sign in. No team member was involved.
+
+**What was done**
+- Found while helping Joel: after pulling the redesign, a `data/caretrack.db` built from the older `db/schema.sql` stayed on the laptop, and every page after sign-in crashed with "no such column: next_consultation".
+- `lib/db.ts` now stores a fingerprint of `db/schema.sql` in the database (SQLite `user_version`). On start, if the fingerprint differs, the database is rebuilt from `data/records/` automatically; signed-in users stay signed in.
+- Test added in `lib/db.test.ts`.
+
+**How it was checked**
+- Ran the app against a database built from the old design: it rebuilt itself, and sign-in and the dashboard worked.
+- Ran it with a broken database file: the sign-in page named the problem and the fix.
+- `npm test`: 74 passing. Lint and build clean.
+
+
 ### 2026-11-29: Realistic records for the whole of 2026 (done by Claude at Adhira's request)
 
 **Branch / PR:** `f1/ui-redesign` (not merged yet)

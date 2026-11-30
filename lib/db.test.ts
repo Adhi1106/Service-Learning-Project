@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyDb, resetDb } from "./db";
+import { createEmptyDb, resetDb, schemaFingerprint } from "./db";
 import { RECORDS_DIR, importRecords } from "../db/import";
 
 describe("resetDb", () => {
@@ -23,5 +23,14 @@ describe("resetDb", () => {
       { token: "manager-token", username: "sunitha" },
       { token: "warden-token", username: "manjunatha" },
     ]);
+  });
+});
+
+describe("schemaFingerprint", () => {
+  it("is stored when the schema is applied, so an older database can be recognised", () => {
+    const db = createEmptyDb();
+    expect(db.pragma("user_version", { simple: true })).toBe(schemaFingerprint());
+    db.pragma("user_version = 0");
+    expect(db.pragma("user_version", { simple: true })).not.toBe(schemaFingerprint());
   });
 });
