@@ -65,9 +65,9 @@ Open [ROLES.md](ROLES.md), find your role, and work through "Your files" and
 | Role | A small change to try |
 |---|---|
 | Joel (D) | Add a row to `data/records/stock_items.csv`, run `npm run db:reset`, find it on the Stock page |
-| Joseph (B2) | Change `REPEAT_ILLNESS_THRESHOLD` to 2 in `lib/rules/rules.ts`, run `npm test`, see which tests fail and why. Change it back |
+| Adhira (B2) | Change `REPEAT_ILLNESS_THRESHOLD` to 2 in `lib/rules/rules.ts`, run `npm test`, see which tests fail and why. Change it back |
 | Ashika (B1) | Open `/api/students` in the browser while logged in, then while logged out. Compare the answers |
-| Adhira (F1) | Change a card label on the dashboard in `app/manager/page.tsx` |
+| Joseph (F1) | Change a card label on the dashboard in `app/manager/page.tsx` |
 | Neha (F2) | Add a reason to `data/records/absence_reasons.csv`, run `npm run db:reset`, and see it appear as a button on the attendance screen |
 
 Use `npm run dev` while making changes: the page reloads by itself. Undo

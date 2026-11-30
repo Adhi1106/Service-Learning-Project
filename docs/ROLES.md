@@ -10,10 +10,10 @@ with **reading and understanding it**, using the checklists below.
 
 | Role | Area | Member | Worklog |
 |---|---|---|---|
-| [F1](#f1) | Manager screens: dashboard, alerts, health cases | Adhira Praveen | [worklogs/F1.md](worklogs/F1.md) |
+| [F1](#f1) | Manager screens: dashboard, alerts, health cases | Joseph Mangali | [worklogs/F1.md](worklogs/F1.md) |
 | [F2](#f2) | Warden phone screens: attendance, stock | Neha S | [worklogs/F2.md](worklogs/F2.md) |
 | [B1](#b1) | Login, permissions and APIs | Ashika Valencia A | [worklogs/B1.md](worklogs/B1.md) |
-| [B2](#b2) | The three rules, alerts and testing | Joseph Mangali | [worklogs/B2.md](worklogs/B2.md) |
+| [B2](#b2) | The three rules, alerts and testing | Adhira Praveen | [worklogs/B2.md](worklogs/B2.md) |
 | [D](#d) | Records and database | Joel Thomas Mario | [worklogs/D.md](worklogs/D.md) |
 
 **In one line each**

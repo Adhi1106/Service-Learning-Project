@@ -20,7 +20,7 @@ manager follows each health case until it is resolved.
 
 | Manager (laptop) | Warden (phone) |
 |---|---|
-| ![Dashboard](docs/screenshots/adhira-manager/01-dashboard-before.jpg) | ![Attendance](docs/screenshots/neha-warden/03-attendance-marking.jpg) |
+| ![Dashboard](docs/screenshots/joseph-manager/01-dashboard-before.jpg) | ![Attendance](docs/screenshots/neha-warden/03-attendance-marking.jpg) |
 
 ## Run it
 
@@ -71,11 +71,11 @@ which the app uses and which is never committed. Details:
 
 | Member | Part | Role | Worklog |
 |---|---|---|---|
-| Adhira Praveen | Manager screens (laptop) | F1 | [F1](docs/worklogs/F1.md) |
+| Joseph Mangali | Manager screens (laptop) | F1 | [F1](docs/worklogs/F1.md) |
 | Neha S | Warden screens (phone) | F2 | [F2](docs/worklogs/F2.md) |
 | Joel Thomas Mario | Records and database | D | [D](docs/worklogs/D.md) |
 | Ashika Valencia A | Sign-in, permissions and APIs | B1 | [B1](docs/worklogs/B1.md) |
-| Joseph Mangali | Alert rules and testing | B2 | [B2](docs/worklogs/B2.md) |
+| Adhira Praveen | Alert rules and testing | B2 | [B2](docs/worklogs/B2.md) |
 
 ## Start here
 
@@ -96,8 +96,8 @@ which the app uses and which is never committed. Details:
 |---|---|---|
 | `data/records/`, `db/`, `lib/db.ts`, `lib/csv.ts` | The records, database design, import | Joel |
 | `lib/auth.ts`, `lib/password.ts`, `lib/api.ts`, `lib/queries.ts`, `app/api/` | Sign-in, role checks, queries, API routes | Ashika |
-| `lib/rules/` | The three rules, alert writing, and the tests | Joseph |
-| `app/manager/`, `components/manager/`, `components/ui.tsx`, `components/icons.tsx`, `components/Brand.tsx` | Manager screens, shared components, icons, logo | Adhira |
+| `lib/rules/` | The three rules, alert writing, and the tests | Adhira |
+| `app/manager/`, `components/manager/`, `components/ui.tsx`, `components/icons.tsx`, `components/Brand.tsx` | Manager screens, shared components, icons, logo | Joseph |
 | `app/warden/`, `components/warden/`, `app/login/` | Warden phone screens and sign-in | Neha |
 
 ## Privacy

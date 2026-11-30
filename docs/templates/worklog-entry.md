@@ -49,7 +49,7 @@ Leave a heading out if it has nothing under it.
 - The stock balance is never written by the app. The `stock_apply` trigger updates it, and the `balance >= 0` check is what rejects a stock-out that is too large.
 
 **Blocked on / needs from others**
-- Joseph: the test that counts 21 store items needs updating if I keep the new item.
+- Adhira: the test that counts 21 store items needs updating if I keep the new item.
 
 **Next**
 - Be able to explain the trigger without looking at the file.

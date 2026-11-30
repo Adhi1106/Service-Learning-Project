@@ -7,11 +7,11 @@ use, and the questions to expect.
 
 | # | Member | Part | Role code | Screenshots |
 |---|---|---|---|---|
-| 1 | **Adhira Praveen** | Manager screens (laptop) | F1 | [`screenshots/adhira-manager/`](screenshots/adhira-manager/) |
+| 1 | **Joseph Mangali** | Manager screens (laptop) | F1 | [`screenshots/joseph-manager/`](screenshots/joseph-manager/) |
 | 2 | **Neha S** | Warden screens (phone) | F2 | [`screenshots/neha-warden/`](screenshots/neha-warden/) |
 | 3 | **Joel Thomas Mario** | Records and database | D | [`screenshots/joel-data/`](screenshots/joel-data/) |
 | 4 | **Ashika Valencia A** | Sign-in, permissions and APIs | B1 | [`screenshots/ashika-login-api/`](screenshots/ashika-login-api/) |
-| 5 | **Joseph Mangali** | Alert rules and testing | B2 | [`screenshots/joseph-rules/`](screenshots/joseph-rules/) |
+| 5 | **Adhira Praveen** | Alert rules and testing | B2 | [`screenshots/adhira-rules/`](screenshots/adhira-rules/) |
 
 ---
 
@@ -52,14 +52,14 @@ Run `npm run db:reset` again between rehearsals. Nobody is signed out by it.
 | 1 | Adhira | 1 min | Introduce the problem and the trust, on the manager dashboard |
 | 2 | Joel | 1.5 min | The records, the database, and how they are loaded |
 | 3 | Neha | 2 min | Warden marks Shivakumar absent (asthma) and issues 5 kg rice |
-| 4 | Joseph | 2 min | The rules that just raised two alerts; tests run live |
-| 5 | Adhira | 2 min | Manager opens the alert, the child's profile, and closes the health case |
+| 4 | Adhira | 2 min | The rules that just raised two alerts; tests run live |
+| 5 | Joseph | 2 min | Manager opens the alert, the child's profile, and closes the health case |
 | 6 | Ashika | 1.5 min | Sign-in and why the warden cannot see manager data |
 | 7 | Neha | 0.5 min | What comes next |
 
 ---
 
-## 1. Adhira Praveen: Manager screens (F1)
+## 1. Joseph Mangali: Manager screens (F1)
 
 ### What you own
 
@@ -92,7 +92,6 @@ icons, colours and the shared building blocks the warden screens reuse.
 
 ### What you show
 
-- **Opening (1 min):** the dashboard. "About 47 children live at the home. The warden used paper registers; nobody could see that a child had been ill three times in a month, or that rice would run out."
 - **Manager part (2 min):**
   1. Refresh the dashboard: alerts went from 4 to 6, two critical; open health cases from 1 to 2; rice is under "Stock running low"; recent activity shows Manjunatha marking Class 6.
   2. **Alerts** → click **Shivakumar N**: his profile shows the health record (mild asthma, inhaler), three asthma absences, the red days on the calendar, and the asthma case from September.
@@ -103,13 +102,13 @@ icons, colours and the shared building blocks the warden screens reuse.
 
 | Screenshot | Use it to show |
 |---|---|
-| ![](screenshots/adhira-manager/01-dashboard-before.jpg) `01-dashboard-before.jpg` | Dashboard at the start of the day |
-| ![](screenshots/adhira-manager/01-dashboard-after.jpg) `01-dashboard-after.jpg` | Dashboard after the warden's entries: 6 alerts, 2 open cases |
-| ![](screenshots/adhira-manager/02-alerts.jpg) `02-alerts.jpg` | Alerts, critical first |
-| ![](screenshots/adhira-manager/03-health-cases.jpg) `03-health-cases.jpg` | Health cases board while a case moves along |
-| ![](screenshots/adhira-manager/04-children-list.jpg) `04-children-list.jpg` | All 47 children with health group and attendance |
-| ![](screenshots/adhira-manager/05-child-profile.jpg) `05-child-profile.jpg` | Shivakumar N: health record, calendar, health history |
-| ![](screenshots/adhira-manager/06-stock.jpg) `06-stock.jpg` | Store levels against minimums, expiry, latest entries |
+| ![](screenshots/joseph-manager/01-dashboard-before.jpg) `01-dashboard-before.jpg` | Dashboard at the start of the day |
+| ![](screenshots/joseph-manager/01-dashboard-after.jpg) `01-dashboard-after.jpg` | Dashboard after the warden's entries: 6 alerts, 2 open cases |
+| ![](screenshots/joseph-manager/02-alerts.jpg) `02-alerts.jpg` | Alerts, critical first |
+| ![](screenshots/joseph-manager/03-health-cases.jpg) `03-health-cases.jpg` | Health cases board while a case moves along |
+| ![](screenshots/joseph-manager/04-children-list.jpg) `04-children-list.jpg` | All 47 children with health group and attendance |
+| ![](screenshots/joseph-manager/05-child-profile.jpg) `05-child-profile.jpg` | Shivakumar N: health record, calendar, health history |
+| ![](screenshots/joseph-manager/06-stock.jpg) `06-stock.jpg` | Store levels against minimums, expiry, latest entries |
 
 ### Where it came from
 
@@ -234,7 +233,7 @@ the import that loads the records.
    - stock can never go below zero (a CHECK on the balance)
    - the same alert cannot be open twice (a unique index)
 4. **Stock balance is automatic.** A trigger (`stock_apply`) adds or subtracts every stock entry from the item's balance. If an issue would make it negative, the database refuses it; the warden sees "Not enough stock".
-5. **After loading,** the import runs the alert rules once (Joseph's part), so the alerts are ready when the manager signs in.
+5. **After loading,** the import runs the alert rules once (Adhira's part), so the alerts are ready when the manager signs in.
 6. **Storage:** SQLite keeps the whole database in one file, `data/caretrack.db`. Nothing to install and no internet account needed, which suits a small home with one laptop.
 
 ### What you show
@@ -342,65 +341,85 @@ service, so it works without internet.
 
 ---
 
-## 5. Joseph Mangali: Alert rules and testing (B2)
+## 5. Adhira Praveen: Alert rules and testing (B2)
 
 ### What you own
 
-The three rules that read the records and raise alerts, the code that opens
-health cases, and the 50 automated tests that prove everything works.
+The part of CareTrack that notices problems on its own: three rules that read
+every entry and raise alerts, the code that opens health cases automatically,
+and the 74 automated tests that prove the whole app works.
+
+You also open the presentation (1 minute) before Joel's part.
 
 ### Where it is in the project
 
 | File | What it is |
 |---|---|
-| `lib/rules/rules.ts` | The three rules as plain functions, with their limits at the top |
-| `lib/rules/engine.ts` | Reads the data, runs the rules, writes alerts, opens health cases, prevents duplicates |
+| `lib/rules/rules.ts` | The three rules as plain functions, with every limit named at the top |
+| `lib/rules/engine.ts` | Reads the records, runs the rules, writes alerts, opens health cases, prevents duplicates |
 | `lib/rules/rules.test.ts` | 24 tests of the rules on their exact limits |
-| `lib/rules/engine.test.ts` | 25 tests against the real records in a test database |
-| `lib/db.test.ts` | 1 test that reloading keeps everyone signed in |
+| `lib/rules/engine.test.ts` | 30 tests against the home's records loaded into a test database |
+| `lib/mutations.test.ts` | 18 tests of adding and editing children, health records, cases and items |
+| `lib/db.test.ts` | 2 tests: reloading keeps everyone signed in; an outdated database is recognised |
 
 ### How it works
 
 | Rule | Fires when | Alert | Also |
 |---|---|---|---|
 | Repeated illness | Absent 3 or more times with the **same** illness within 30 days | Critical | Opens a health case |
-| Low attendance | Below 85% over 30 days (once 10 days are recorded), or 3 school days absent in a row | Warning | |
-| Low or expiring stock | Below the item's minimum, or the latest delivery expires within 30 days | Warning | |
+| Low attendance | Below 85% over 30 days (once 10 school days are recorded), or 3 school days absent in a row | Warning | |
+| Low or expiring stock | Below the item's minimum level, or the latest delivery expires within 30 days | Warning | |
 
-1. The rules run **every time** attendance or stock is saved, for the children or item just saved.
-2. `rules.ts` only decides ("does it fire?"); `engine.ts` reads and writes. Keeping them apart makes the rules easy to test.
-3. **No duplicates:** an alert has a key such as `illness:34:5` (child 34, asthma). A new one is not created while one with that key is open, and the database enforces it too. A repeated-illness alert needs a new absence to come back; the others wait 7 days after being resolved.
-4. **Wording:** an alert says what happened and the numbers, never anything about the child as a person.
-5. **Tests** (Vitest) check the exact limits: 2 absences do not fire, 3 do; day 29 counts, day 30 does not; exactly 85% does not fire; a balance equal to the minimum is not low. They also load the real records into a fresh test database and replay both demo flows.
+1. **When the rules run:** every time the warden saves attendance (for each child in that class) or records stock (for that item). The whole check takes milliseconds.
+2. **Two layers:** `rules.ts` only *decides* ("does this rule fire for these records?") and touches no database. `engine.ts` *reads and writes*: it fetches the last 30 days, asks the rules, and writes the alert. Keeping them apart is what makes the rules testable on their own.
+3. **Named limits:** `WINDOW_DAYS = 30`, `REPEAT_ILLNESS_THRESHOLD = 3`, `MIN_ATTENDANCE_PCT = 85`, `MIN_DAYS_FOR_PCT = 10`, `CONSECUTIVE_ABSENCES = 3`, `EXPIRY_WARNING_DAYS = 30`, `COOLDOWN_DAYS = 7`. Changing a limit is one line.
+4. **No duplicate alerts:** every alert has a key, for example `illness:29:1` (child 29, fever). A second alert with the same key cannot be created while the first is open; the database enforces this too with a unique index. A repeated-illness alert only comes back after a *new* absence; the others stay quiet for 7 days after the manager resolves them.
+5. **Alert to health case:** a repeated-illness alert opens a health case by itself, or links to one the manager already opened. Closing the case closes the alert.
+6. **Wording:** an alert states what happened and the numbers ("Darshan was absent for fever 3 times in the last 30 days"). It never describes or judges the child.
+7. **Testing:** Vitest runs 74 tests in about 3 seconds. Each test builds a fresh in-memory database, loads the home's records, and checks the result. The tests sit exactly on the limits: 2 absences do not fire and 3 do; an absence 29 days ago counts and 30 days ago does not; exactly 85% does not fire; stock exactly at the minimum is not low. They also replay both presentation stories end to end.
 
 ### What you show
 
-1. "Two things just happened without anyone asking": Shivakumar's third asthma absence in 30 days, and rice dropping below 55 kg.
-2. `lib/rules/rules.ts`: the limits at the top, then the repeated-illness function.
-3. Run `npm test` live: 50 passed.
+- **Opening (1 min), on the manager dashboard:** "About 50 children live at Grace and Light Trust and go to the government school in Hoskote. The warden kept paper registers, so nobody could see that a child had been ill three times in a month, or that rice would run out before the next purchase."
+- **Your part (2 min), after Neha's entries:**
+  1. "Two things just happened without anyone asking": Darshan's third fever absence in 30 days raised a **critical** alert and opened a health case; issuing 5 kg of rice took it to 53 kg, below its 55 kg minimum, and raised a **warning**.
+  2. Open `lib/rules/rules.ts`: the named limits at the top, then the repeated-illness function (count absences per illness inside the 30-day window; 3 or more fires).
+  3. Run `npm test` live: **74 passed**.
+  4. One sentence on why it is rules, not AI (see below).
 
 ### Screenshots
 
 | Screenshot | Use it to show |
 |---|---|
-| ![](screenshots/joseph-rules/01-alerts-raised.jpg) `01-alerts-raised.jpg` | The two new alerts, critical first |
-| ![](screenshots/joseph-rules/02-rule-thresholds-code.jpg) `02-rule-thresholds-code.jpg` | The limits in one place |
-| ![](screenshots/joseph-rules/03-tests-passing.jpg) `03-tests-passing.jpg` | All 50 tests passing |
-| ![](screenshots/joseph-rules/04-health-case-opened.jpg) `04-health-case-opened.jpg` | Health case opened automatically |
-| ![](screenshots/joseph-rules/05-dashboard-alerts-raised.jpg) `05-dashboard-alerts-raised.jpg` | Alerts reaching the dashboard |
-| ![](screenshots/joseph-rules/06-repeated-illness-rule-code.jpg) `06-repeated-illness-rule-code.jpg` | The repeated-illness rule |
+| ![](screenshots/adhira-rules/01-alerts-raised.jpg) `01-alerts-raised.jpg` | New alerts, critical first |
+| ![](screenshots/adhira-rules/02-rule-thresholds-code.jpg) `02-rule-thresholds-code.jpg` | The limits in one place |
+| ![](screenshots/adhira-rules/03-tests-passing.jpg) `03-tests-passing.jpg` | The test run |
+| ![](screenshots/adhira-rules/04-health-case-opened.jpg) `04-health-case-opened.jpg` | Health case opened automatically |
+| ![](screenshots/adhira-rules/05-dashboard-alerts-raised.jpg) `05-dashboard-alerts-raised.jpg` | Alerts reaching the dashboard |
+| ![](screenshots/adhira-rules/06-repeated-illness-rule-code.jpg) `06-repeated-illness-rule-code.jpg` | The repeated-illness rule |
 
 ### Where it came from
 
-The limits (3 absences, 85%, 30 days) come from the project proposal. Tests use
-**Vitest**. The rules are plain TypeScript with no library.
+The limits (3 absences, 85%, 30 days) come from the project proposal. The rules
+are plain TypeScript with no library. Tests use **Vitest**; the browser checks
+of the two stories use **Playwright**.
+
+### Talking points that earn marks
+
+- **Edge cases are the hard part.** Anyone can write "if absences ≥ 3". The work is deciding what counts: only the same illness, only inside the 30-day window, only recorded school days (Sundays and holidays are neither present nor absent), and no percentage until 10 days are recorded, so a new child with one absence is not shown as "0% attendance".
+- **Separation of concerns.** Pure decision functions (`rules.ts`) apart from database code (`engine.ts`) means each rule can be tested with a few lines of input, without a database.
+- **Idempotence.** Saving the same class twice, or reloading the records, never creates a second alert: the key and the unique index guarantee it.
+- **Alert fatigue.** If alerts repeat, people stop reading them. The duplicate key and the 7-day quiet period are there so every alert the manager sees is new.
+- **Tests on the boundaries.** Each limit has a test on both sides of it. Changing `REPEAT_ILLNESS_THRESHOLD` to 2 makes those tests fail, which proves they test the rule and not just that the code runs.
 
 ### Questions to expect
 
-- *Why rules and not machine learning?* With 47 children there is too little data to train anything reliable, and a wrong guess about a child does harm. A rule can always be explained by pointing at the records.
-- *Shivakumar had an asthma case before; why a new alert?* That case was closed in September. The rule raises it again only because there are new absences.
-- *What stops the manager being flooded?* The duplicate key, and the 7-day quiet period after an alert is resolved.
-- *How do you know the tests are meaningful?* Change `REPEAT_ILLNESS_THRESHOLD` to 2 and run `npm test`: the tests that check the limit fail.
+- *Why rules and not machine learning?* With about 50 children there is far too little data to train anything reliable, and a wrong prediction about a child does real harm. A rule can always be explained by pointing at the three absences that caused it.
+- *Why 3 absences and 85%?* From the project proposal; each is one named constant, so the trust can change it.
+- *What stops the manager being flooded with alerts?* The duplicate key (enforced by the database too) and the 7-day quiet period after an alert is resolved.
+- *What happens if the same class is saved twice?* The attendance rows are replaced, not duplicated, and the rule sees the same absences, so no second alert.
+- *How do you know the tests are meaningful?* Change a limit and run `npm test`: the boundary tests fail.
+- *How long do the tests take?* About 3 seconds for all 74, because each uses an in-memory database.
 
 ---
 
