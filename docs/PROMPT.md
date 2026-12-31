@@ -1,4 +1,4 @@
-# Prompt to start a session with Claude
+# Prompt to start a session with an AI coding assistant
 
 Copy the prompt below, fill in the two blanks, and paste it as your first
 message. Any of the five team members can use it. It works because the

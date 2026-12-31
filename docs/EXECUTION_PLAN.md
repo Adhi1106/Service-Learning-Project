@@ -20,7 +20,7 @@ Before step 1: assign the five roles and write the names in
 ## 1. Get it running
 
 - [ ] Install Node.js 22 (LTS) from nodejs.org
-- [ ] Get the code: `git clone`, then `git checkout claude/team-plan-roles-docs-togjoo` (or `main` once it is merged)
+- [ ] Get the code: `git clone`, then `git checkout d/sign-in-and-team-parts` (or `main` once it is merged)
 - [ ] `npm install`
 - [ ] `npm run build`, then `npm start`
 - [ ] `npm run db:reset`, then open `http://localhost:3000` and sign in as `sunitha` / `Sunitha@123`

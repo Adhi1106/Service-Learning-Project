@@ -87,7 +87,7 @@ which the app uses and which is never committed. Details:
 | See the tables, endpoints and rules precisely | [docs/CONTRACTS.md](docs/CONTRACTS.md) |
 | See why something was decided | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Know the rules the team works by | [TEAM_RULES.md](TEAM_RULES.md) |
-| Change the app with Claude | [docs/PROMPT.md](docs/PROMPT.md) |
+| Change the app with an AI coding assistant | [docs/PROMPT.md](docs/PROMPT.md) |
 | Read the original proposal | [docs/proposal/CareTrack_Project_Proposal.pdf](docs/proposal/CareTrack_Project_Proposal.pdf) |
 
 ## Where the code is
@@ -114,7 +114,7 @@ over Wi-Fi; it is not on a public server.
 
 ## How this was built
 
-Built in November 2026 with the help of Claude Code, an AI coding assistant,
+Built in November 2026 with the help of an AI coding assistant,
 directed by the team; AI tools are allowed for this project. The code is split
 into five parts so each member owns, understands and presents one. The product
 itself contains no AI.
