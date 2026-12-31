@@ -55,5 +55,5 @@ Leave a heading out if it has nothing under it.
 - Be able to explain the trigger without looking at the file.
 
 **Help and tools**
-- Asked Claude to explain the `attendance_30d` view line by line.
+- Asked an AI coding assistant to explain the `attendance_30d` view line by line.
 ```

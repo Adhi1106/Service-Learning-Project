@@ -28,12 +28,12 @@ To be ticked by the member who owns this area.
 
 <!-- Your entries go here, newest first. Copy docs/templates/worklog-entry.md. -->
 
-### 2026-11-29: Realistic records for the whole of 2026 (done by Claude at Adhira's request)
+### 2026-11-29: Realistic records for the whole of 2026 (done by an AI coding assistant at Adhira's request)
 
 **Branch / PR:** `f1/ui-redesign` (not merged yet)
 
 **What was done**
-- Claude (AI assistant) wrote `scripts/generate-records.ts` (`npm run records:generate`). It writes every CSV in `data/records/` for 1 January up to yesterday, and the same end date always gives the same records.
+- An AI coding assistant wrote `scripts/generate-records.ts` (`npm run records:generate`). It writes every CSV in `data/records/` for 1 January up to yesterday, and the same end date always gives the same records.
 - **Children:** 52, with everyday Kannada names and only a few initials. Classes 1 to 10 are uneven (2 to 10 children) and ages are mixed. Classes 8 to 10 go to the government high school.
 - **Attendance:** every school day of 2026 on an approximate Karnataka calendar. The only absence reasons are Unwell (fever, cold and cough) and Doctor's appointment.
 - **Health:** 3 children with a disability (Down syndrome ×2, hearing impairment), each with a next consultation date.
@@ -52,7 +52,7 @@ To be ticked by the member who owns this area.
 
 ### 2026-11-15: Records, health data and team assignment
 
-**Who did this:** Claude (the AI coding assistant), asked by Adhira Praveen. Joel Thomas Mario should read the change and add their own entry when they have.
+**Who did this:** An AI coding assistant, asked by Adhira Praveen. Joel Thomas Mario should read the change and add their own entry when they have.
 
 **What was done**
 - Replaced the generated seed with record files in `data/records/` (staff, children, health records, attendance, stock items and entries, health cases, lists), and an importer `db/import.ts` with a CSV reader `lib/csv.ts`. `npm run db:reset` now reloads from these files.
@@ -67,7 +67,7 @@ To be ticked by the member who owns this area.
 
 ### 2026-11-15: Names and school made true to the home
 
-**Who did this:** Claude (the AI coding assistant), asked by the project
+**Who did this:** An AI coding assistant, asked by the project
 owner. No team member was involved.
 
 **What was done**
@@ -81,7 +81,7 @@ owner. No team member was involved.
 
 ### 2026-11-15: Realistic demo data
 
-**Who did this:** Claude (the AI coding assistant), asked by the project owner
+**Who did this:** An AI coding assistant, asked by the project owner
 to make the demo data realistic and the app look like a finished product. No
 team member was involved. The owner of this area should read the change and
 note here that they have.
@@ -101,7 +101,7 @@ note here that they have.
 
 ### 2026-11-15: Reset no longer logs people out
 
-**Who did this:** Claude (the AI coding assistant), during a readiness check
+**Who did this:** An AI coding assistant, during a readiness check
 asked for by the project owner. No team member was involved. The owner of this
 area should read the change and tick it off here.
 
@@ -118,7 +118,7 @@ area should read the change and tick it off here.
 ### 2026-11-15: Build record
 
 **Who did this:** the whole app, including this area, was written in a single
-session using Claude Code (an AI coding assistant), directed by the project
+session using an AI coding assistant, directed by the project
 owner. No team member wrote this code by hand. The member who owns this area
 is responsible for reading it, running it and being able to explain it, and
 records that work in their own entries above.
