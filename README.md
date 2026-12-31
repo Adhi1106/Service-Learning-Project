@@ -11,8 +11,9 @@ in the product: alerts come from three simple, fixed rules.
 
 ## What it does
 
-The home looks after 47 children in Classes 1 to 7, who all attend
-**Government Higher Primary School (Main), Hosakote**. The **warden**,
+The home looks after 52 children in Classes 1 to 10, who attend
+**Government Higher Primary School (Main)** and **Government High School**,
+both in Hosakote. The **warden**,
 Manjunatha B, uses CareTrack on a phone to record each day's school attendance
 (with the reason for every absence) and what is issued from the store. The
 **manager**, Sunitha Prakash, uses it on the office laptop to see who is
@@ -48,7 +49,7 @@ open `http://<that-address>:3000`.
 | Command | What it does |
 |---|---|
 | `npm run db:reset` | Rebuilds the database from the records in `data/records/` (nobody is signed out) |
-| `npm test` | Runs the 50 automated tests |
+| `npm test` | Runs the automated tests |
 | `npm run dev` | Development mode with live reload |
 | `npm run lint` | Checks the code style |
 
@@ -60,7 +61,7 @@ the format any spreadsheet can save. These files are invented demo data, made by
 
 | File | Holds |
 |---|---|
-| `children.csv` | Admission register: 47 children, admission number, date of birth, class, dorm, school |
+| `children.csv` | Admission register: 52 children, admission number, date of birth, class, dorm, school |
 | `health_records.csv` | Yearly check-up for each child: blood group, height, weight, conditions, allergies, medication, remarks |
 | `attendance.csv` | Daily school attendance since August |
 | `stock_items.csv`, `stock_entries.csv` | Store items, and every purchase, donation and issue |
@@ -112,8 +113,8 @@ records are used, and health information is shown only to the manager. See
 
 ## Status
 
-Working and tested: 50 automated tests pass, and the full presentation flow
-passes in a browser. It runs on the office laptop and is used from the phone
+Working and tested: the November 29 worklog records 70 automated tests passing,
+and the full presentation flow passes in a browser. It runs on the office laptop and is used from the phone
 over Wi-Fi; it is not on a public server.
 
 ## How this was built
