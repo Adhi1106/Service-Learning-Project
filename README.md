@@ -3,6 +3,9 @@
 Attendance, health and stores for the children of **Grace and Light Trust**,
 a children's home in Hoskote, Bengaluru Rural, Karnataka.
 
+> **Demo data only:** every child, name and health record in this repository is
+> invented. It holds no real child's information.
+
 Service Learning Project, team of five. There is **no AI or machine learning**
 in the product: alerts come from three simple, fixed rules.
 
@@ -52,7 +55,8 @@ open `http://<that-address>:3000`.
 ## The records
 
 The home's registers are kept as CSV files in [`data/records/`](data/records/),
-the format any spreadsheet can save:
+the format any spreadsheet can save. These files are invented demo data, made by
+[`scripts/generate-records.ts`](scripts/generate-records.ts):
 
 | File | Holds |
 |---|---|
